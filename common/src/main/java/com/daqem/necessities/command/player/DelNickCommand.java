@@ -17,7 +17,7 @@ public class DelNickCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "delnick", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.delnick", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.delnick", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$removeNick();
@@ -27,7 +27,7 @@ public class DelNickCommand implements Command {
                     return 0;
                 })
                 .then(Commands.argument("target", EntityArgument.player())
-                        .requires(source -> Necessities.API.hasPermission(source, "command.delnick.others"))
+                        .requires(Necessities.API.requirePermission("command.delnick.others"))
                         .executes(context -> {
                             ServerPlayer target = EntityArgument.getPlayer(context, "target");
                             if (target instanceof NecessitiesServerPlayer serverPlayer) {

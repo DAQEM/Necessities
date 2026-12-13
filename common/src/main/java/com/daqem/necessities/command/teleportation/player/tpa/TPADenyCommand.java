@@ -14,7 +14,7 @@ public class TPADenyCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "tpadeny", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.tpadeny", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.tpadeny", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$denyTPARequest();

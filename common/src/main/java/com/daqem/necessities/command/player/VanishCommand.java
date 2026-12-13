@@ -19,7 +19,7 @@ public class VanishCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "vanish", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.vanish"))
+                .requires(Necessities.API.requirePermission("command.vanish"))
                 .executes(context -> vanish(context.getSource(), Collections.singleton(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
                         .executes(context -> vanish(context.getSource(), EntityArgument.getPlayers(context, "targets")))));

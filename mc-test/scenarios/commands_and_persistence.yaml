@@ -141,6 +141,30 @@ cases:
       - server.run_command: { command: "delhome base", as_player: "alice" }
       - server.run_command: { command: "delwarp plaza", as_player: "alice" }
 
+  - name: home_name_tab_completion_in_chat
+    steps:
+      - server.player.teleport: { name: "alice", pos: [8.5, 4.0, -8.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "sethome tabhome", as_player: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      # The client only knows the full name if the server sent it as a suggestion
+      - client.alice.input.key: { key: "key.keyboard.t" }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.input.char: { text: "/home tabh" }
+      - client.alice.wait_ticks: { ticks: 20 }
+      - client.alice.input.key: { key: "key.keyboard.tab" }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.input.key: { key: "key.keyboard.enter" }
+      - wait_until:
+          timeout_ticks: 60
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: srv_tab_home }
+          expr: "abs(srv_tab_home.pos[0] - 8.5) < 1.0 && abs(srv_tab_home.pos[2] - (-8.5)) < 1.0"
+      - server.run_command: { command: "delhome tabhome", as_player: "alice" }
+
   - name: time_and_weather_commands
     steps:
       - server.run_command: { command: "day", as_player: "alice", save_as: day_cmd }
@@ -152,7 +176,7 @@ cases:
       - server.run_command: { command: "sun", as_player: "alice", save_as: sun_cmd }
       - assert:
           expr: "day_cmd.success && night_cmd.success && noon_cmd.success && midnight_cmd.success && rain_cmd.success && thunder_cmd.success && sun_cmd.success"
-          message: "All time and weather commands must succeed on MC 26.3"
+          message: "All time and weather commands must succeed on MC 26.4"
 
   - name: kit_delivery_and_overflow_drop
     steps:
@@ -192,7 +216,7 @@ cases:
       - server.run_command: { command: "kit e2e_kit", as_player: "alice", save_as: kit_overflow }
       - assert:
           expr: "kit_overflow.success == true"
-          message: "/kit with full inventory must drop overflow cleanly via 26.3 Prediction.SERVER_ONLY"
+          message: "/kit with full inventory must drop overflow cleanly via Prediction.SERVER_ONLY"
       - wait_until:
           timeout_ticks: 40
           interval_ticks: 2

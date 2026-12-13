@@ -6,11 +6,12 @@ import com.daqem.necessities.command.CommandManager;
 import com.daqem.necessities.config.NecessitiesConfig;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 
@@ -19,16 +20,16 @@ public class TPAHereCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "tpahere", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.tpahere", PermissionLevel.ALL))
-                .then(Commands.argument("player", StringArgumentType.string())
-                        .suggests((context, builder) ->
-                                SharedSuggestionProvider.suggest(
-                                        context.getSource().getServer().getPlayerList().getPlayers().stream()
-                                                .filter(player -> player != context.getSource().getPlayer())
-                                                .map(player -> player.getGameProfile().name()), builder))
+                .requires(Necessities.API.requirePermission("command.tpahere", PermissionLevel.ALL))
+                .then(Commands.argument("player", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
+                                SuggestionContext.suggest(
+                                        server.getPlayerList().getPlayers().stream()
+                                                .filter(player -> player != context.getSource().entity())
+                                                .map(player -> player.getGameProfile().name()), builder)))
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
-                                String playerName = StringArgumentType.getString(context, "player");
+                                String playerName = StringArgument.getString(context, "player");
                                 ServerPlayer target = context.getSource().getServer().getPlayerList().getPlayers().stream()
                                         .filter(player -> player != context.getSource().getPlayer())
                                         .filter(player -> player.getGameProfile().name().equals(playerName)).findFirst().orElse(null);

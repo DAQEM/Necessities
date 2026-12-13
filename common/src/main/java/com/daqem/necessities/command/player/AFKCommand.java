@@ -13,6 +13,6 @@ public class AFKCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "afk", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.afk", PermissionLevel.ALL)));
+                .requires(Necessities.API.requirePermission("command.afk", PermissionLevel.ALL)));
     }
 }

@@ -14,7 +14,7 @@ public class ThunderCommand extends WeatherCommand {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, TYPE, literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.weather.thunder"))
+                .requires(Necessities.API.requirePermission("command.weather.thunder"))
                 .executes(context -> setWeather(context.getSource(), TYPE, 0, NecessitiesConfig.thunderTime.get(), true, true)));
     }
 }

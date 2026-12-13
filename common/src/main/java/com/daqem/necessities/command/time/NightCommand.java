@@ -13,7 +13,7 @@ public class NightCommand extends TimeCommand {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, TYPE, literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.time.night"))
+                .requires(Necessities.API.requirePermission("command.time.night"))
                 .executes(context -> setTime(context.getSource(), TYPE, 13000)));
     }
 }

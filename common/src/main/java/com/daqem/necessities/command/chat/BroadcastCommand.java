@@ -17,7 +17,7 @@ public class BroadcastCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "broadcast", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.broadcast"))
+                .requires(Necessities.API.requirePermission("command.broadcast"))
                 .then(Commands.argument("message", MessageArgument.message()).executes(commandContext -> {
                     MessageArgument.resolveChatMessage(commandContext, "message", playerChatMessage -> {
                         for (ServerPlayer player : commandContext.getSource().getServer().getPlayerList().getPlayers()) {

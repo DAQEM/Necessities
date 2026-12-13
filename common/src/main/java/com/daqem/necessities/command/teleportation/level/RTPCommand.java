@@ -28,7 +28,7 @@ public class RTPCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "rtp", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.rtp", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.rtp", PermissionLevel.ALL))
                 .executes(context -> rtp(context.getSource())));
     }
 

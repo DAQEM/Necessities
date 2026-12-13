@@ -13,7 +13,7 @@ public class DayCommand extends TimeCommand {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, TYPE, literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.time.day"))
+                .requires(Necessities.API.requirePermission("command.time.day"))
                 .executes(context -> setTime(context.getSource(), TYPE, 1000)));
     }
 }

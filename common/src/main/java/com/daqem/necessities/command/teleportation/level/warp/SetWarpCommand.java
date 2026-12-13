@@ -6,20 +6,20 @@ import com.daqem.necessities.command.CommandManager;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.daqem.necessities.model.Warp;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 
 public class SetWarpCommand implements Command {
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "setwarp", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.setwarp"))
-                .then(Commands.argument("name", StringArgumentType.string())
+                .requires(Necessities.API.requirePermission("command.setwarp"))
+                .then(Commands.argument("name", StringArgument.string())
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPLayer) {
-                                String name = StringArgumentType.getString(context, "name");
+                                String name = StringArgument.getString(context, "name");
                                 Warp warp = new Warp(name, serverPLayer.necessities$getPosition());
                                 serverPLayer.necessities$getLevelData().necessities$addWarp(warp);
                                 serverPLayer.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.warp.set", Necessities.colored(name)), false);

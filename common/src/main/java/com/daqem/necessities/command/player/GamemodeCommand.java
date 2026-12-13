@@ -24,7 +24,7 @@ public class GamemodeCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "gamemode", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.gamemode"))
+                .requires(Necessities.API.requirePermission("command.gamemode"))
                 .then(Commands.argument("gamemode", GameModeArgument.gameMode())
                         .executes(context -> setMode(context, Collections.singleton(context.getSource().getPlayerOrException()), GameModeArgument.getGameMode(context, "gamemode")))
                         .then(Commands.argument("target", EntityArgument.players())

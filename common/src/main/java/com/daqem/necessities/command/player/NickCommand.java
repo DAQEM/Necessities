@@ -6,10 +6,10 @@ import com.daqem.necessities.command.CommandManager;
 import com.daqem.necessities.config.NecessitiesConfig;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.server.permissions.PermissionLevel;
 
 public class NickCommand implements Command {
@@ -17,11 +17,11 @@ public class NickCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "nick", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.nick", PermissionLevel.ALL))
-                .then(Commands.argument("nickname", StringArgumentType.string())
+                .requires(Necessities.API.requirePermission("command.nick", PermissionLevel.ALL))
+                .then(Commands.argument("nickname", StringArgument.string())
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
-                                String nickname = StringArgumentType.getString(context, "nickname");
+                                String nickname = StringArgument.getString(context, "nickname");
                                 int maxLength = serverPlayer.necessities$getMaxNickLength();
                                 if (nickname.length() > maxLength) {
                                     serverPlayer.necessities$sendFailedSystemMessage(Necessities.prefixedFailureTranslatable("commands.nick.too_long", maxLength));

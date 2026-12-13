@@ -14,7 +14,7 @@ public class TPAcceptCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "tpaccept", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.tpaccept", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.tpaccept", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$acceptTPARequest();
