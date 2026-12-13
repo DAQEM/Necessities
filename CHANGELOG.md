@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Ported Necessities and `testmod` from Minecraft 26.2 to Minecraft 26.3 across Fabric and NeoForge (Fabric API `0.169.0+26.3`, Fabric Loader `0.20.1`, NeoForge `26.3.0.119`, NeoForm `26.3-1`, Fabric Loom `1.20.2`, ModDevGradle `2.0.150`, Gradle `9.9.4`).
-- Updated upstream DAQEM library dependencies to Knot `22.2.10`, UILib `22.1.1`, and YAMLConfig `22.1.1`.
+- Updated upstream DAQEM library dependencies to Knot `22.2.11`, UILib `22.1.1`, and YAMLConfig `22.1.1`.
 - Migrated overflow item dropping in `KitCommand#giveKit` from the removed `Player#drop(ItemStack, boolean)` method to `ServerPlayer#drop(ItemStack, boolean, Prediction)` with `Prediction.SERVER_ONLY`.
 - Updated `necessities-common.mixins.json` `compatibilityLevel` to `JAVA_25`.
 - Updated GitHub Actions branch triggers (`publish.yml` → `26.3`, `test.yml` → `26.3-dev`) and `settings.gradle` project name (`Necessities 26.3`).

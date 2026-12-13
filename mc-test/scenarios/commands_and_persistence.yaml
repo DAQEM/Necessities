@@ -169,12 +169,9 @@ cases:
                 }
               ]
             }
-      # Restart server so config kit is loaded on both Fabric and NeoForge
-      # (Knot 22.2.10 NeoForgeReloadRegistry clears DATA_LISTENERS after initial boot)
-      - client.alice.disconnect: {}
-      - server.restart: {}
-      - client.alice.connect: {}
-      - server.wait_ticks: { ticks: 10 }
+      - server.datapack.reload: { save_as: reload_res }
+      - assert:
+          expr: "reload_res.ok == true"
       - server.player.clear_inventory: { name: "alice" }
       - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
       - server.wait_ticks: { ticks: 5 }
