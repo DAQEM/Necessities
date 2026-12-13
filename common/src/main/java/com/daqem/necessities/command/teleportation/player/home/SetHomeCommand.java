@@ -9,21 +9,21 @@ import com.daqem.necessities.exception.HomeLimitReachedException;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.daqem.necessities.model.Home;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.server.permissions.PermissionLevel;
 
 public class SetHomeCommand implements Command {
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "sethome", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.sethome", PermissionLevel.ALL))
-                .then(Commands.argument("name", StringArgumentType.string())
+                .requires(Necessities.API.requirePermission("command.sethome", PermissionLevel.ALL))
+                .then(Commands.argument("name", StringArgument.string())
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
-                                String name = StringArgumentType.getString(context, "name");
+                                String name = StringArgument.getString(context, "name");
                                 Home home = new Home(name, serverPlayer.necessities$getPosition());
                                 try {
                                     serverPlayer.necessities$addHome(home);

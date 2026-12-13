@@ -15,7 +15,7 @@ public class BackCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "back", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.back", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.back", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         if (serverPlayer.necessities$hasLastPosition()) {

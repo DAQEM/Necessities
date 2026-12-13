@@ -14,7 +14,7 @@ public class RainCommand extends WeatherCommand {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, TYPE, literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.weather.rain"))
+                .requires(Necessities.API.requirePermission("command.weather.rain"))
                 .executes(context -> setWeather(context.getSource(), TYPE, 0, NecessitiesConfig.rainyTime.get(), true, false)));
     }
 }

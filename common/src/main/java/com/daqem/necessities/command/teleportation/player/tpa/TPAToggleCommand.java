@@ -14,7 +14,7 @@ public class TPAToggleCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "tpatoggle", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.tpatoggle", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.tpatoggle", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$toggleTPARequests();

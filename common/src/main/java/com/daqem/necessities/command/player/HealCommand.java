@@ -19,7 +19,7 @@ public class HealCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "heal", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.heal"))
+                .requires(Necessities.API.requirePermission("command.heal"))
                 .executes(context -> heal(context.getSource(), Collections.singleton(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
                         .executes(context -> heal(context.getSource(), EntityArgument.getPlayers(context, "targets")))));

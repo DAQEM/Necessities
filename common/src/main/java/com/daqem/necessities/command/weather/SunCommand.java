@@ -14,7 +14,7 @@ public class SunCommand extends WeatherCommand {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, TYPE, literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.weather.sun"))
+                .requires(Necessities.API.requirePermission("command.weather.sun"))
                 .executes(context -> setWeather(context.getSource(), TYPE, NecessitiesConfig.sunnyTime.get(), 0, false, false)));
     }
 }

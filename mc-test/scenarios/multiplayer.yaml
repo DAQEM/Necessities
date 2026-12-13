@@ -75,3 +75,39 @@ cases:
       - server.run_command: { command: "delnick", as_player: "alice", save_as: delnick_cmd }
       - assert:
           expr: "delnick_cmd.success == true"
+
+  - name: permission_nodes_fall_back_to_operator_level
+    steps:
+      - server.player.teleport: { name: "bob", pos: [8.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      # bob is not an operator: level ALL nodes pass, GAMEMASTERS nodes do not
+      - server.run_command: { command: "sethome perm_home", as_player: "bob", save_as: bob_sethome }
+      - assert:
+          expr: "bob_sethome.success == true"
+          message: "Commands with fallback level ALL must be usable by regular players"
+      - server.run_command: { command: "god", as_player: "bob", save_as: bob_god_denied }
+      - assert:
+          expr: "bob_god_denied.success == false"
+          message: "Commands with fallback level GAMEMASTERS must be denied to regular players"
+      # requirement on a sub node: everyone may remove their own nick, only operators someone else's
+      - server.run_command: { command: "delnick alice", as_player: "bob", save_as: bob_delnick_denied }
+      - assert:
+          expr: "bob_delnick_denied.success == false"
+          message: "Requirements on argument nodes must be enforced"
+      - server.run_command: { command: "op bob" }
+      - server.run_command: { command: "god", as_player: "bob", save_as: bob_god_allowed }
+      - server.run_command: { command: "god", as_player: "bob" }
+      - server.run_command: { command: "deop bob" }
+      - assert:
+          expr: "bob_god_allowed.success == true"
+          message: "Operators must pass GAMEMASTERS nodes"
+      - server.run_command: { command: "god", as_player: "bob", save_as: bob_god_revoked }
+      - assert:
+          expr: "bob_god_revoked.success == false"
+          message: "Losing operator status must revoke GAMEMASTERS nodes"
+      # the console has no player to resolve nodes for and uses its own level
+      - server.run_command: { command: "heal bob", save_as: console_heal }
+      - assert:
+          expr: "console_heal.success == true"
+          message: "The console must pass GAMEMASTERS nodes"
+      - server.run_command: { command: "delhome perm_home", as_player: "bob" }

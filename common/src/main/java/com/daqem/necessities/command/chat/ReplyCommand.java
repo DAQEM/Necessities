@@ -21,7 +21,7 @@ public class ReplyCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "reply", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.reply", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.reply", PermissionLevel.ALL))
                 .then(Commands.argument("message", MessageArgument.message())
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {

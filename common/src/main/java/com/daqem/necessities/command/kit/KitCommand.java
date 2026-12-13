@@ -14,14 +14,15 @@ import com.daqem.necessities.data.KitManager;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.daqem.necessities.model.Kit;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -32,21 +33,21 @@ import net.minecraft.world.item.ItemStack;
 
 public class KitCommand implements Command {
 
-    private static final SuggestionProvider<CommandSourceStack> SUGGEST_KITS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> SUGGEST_KITS = SuggestionProviders.serverOnly((server, context, builder) -> {
         Set<String> suggestions = new HashSet<>();
         for (Kit kit : KitManager.getInstance().getKits()) {
             suggestions.add(kit.id().getPath());
         }
-        return SharedSuggestionProvider.suggest(suggestions, builder);
-    };
+        return SuggestionContext.suggest(suggestions, builder);
+    });
 
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "kit", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.kit", PermissionLevel.ALL))
-                .then(Commands.argument("kit", StringArgumentType.string())
+                .requires(Necessities.API.requirePermission("command.kit", PermissionLevel.ALL))
+                .then(Commands.argument("kit", StringArgument.string())
                         .suggests(SUGGEST_KITS)
-                        .executes(context -> giveKit(context, StringArgumentType.getString(context, "kit"))))
+                        .executes(context -> giveKit(context, StringArgument.getString(context, "kit"))))
                 .executes(this::listKits));
     }
 

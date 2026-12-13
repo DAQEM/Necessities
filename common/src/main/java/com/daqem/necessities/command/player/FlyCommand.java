@@ -20,7 +20,7 @@ public class FlyCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "fly", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.fly"))
+                .requires(Necessities.API.requirePermission("command.fly"))
                 .executes(context -> toggleFlight(context.getSource(), Collections.singleton(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
                         .executes(context -> toggleFlight(context.getSource(), EntityArgument.getPlayers(context, "targets"))))

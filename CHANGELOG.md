@@ -4,6 +4,26 @@ All notable changes to Necessities are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [23.1.0] - 2026-12-13
+
+### Added
+- Added in-game tests for permission fallback levels (regular player, operator, console) and for home name tab completion in chat.
+
+### Changed
+- Ported Necessities and `testmod` from Minecraft 26.3 to Minecraft 26.4 across Fabric and NeoForge (Fabric API `0.169.4+26.4`, Fabric Loader `0.20.1`, NeoForge `26.4.0.26-beta`, NeoForm `26.4-1`).
+- Updated upstream DAQEM library dependencies to Knot `23.2.12`, UILib `23.1.0`, and YAMLConfig `23.1.0`.
+- Migrated all command requirements from lambdas to Knot's `requirePermission`, as Minecraft 26.4 refuses to start with lambda requirements.
+- Commands run by the console or a command block on behalf of a player (e.g. `/execute as`) are now checked against the permission level of that source instead of the player's permission nodes.
+- Migrated command suggestions from the removed `SharedSuggestionProvider` to `SuggestionProviders.serverOnly` and `SuggestionContext`, and string arguments from `StringArgumentType` to `StringArgument`.
+- Migrated `ChatFormatter#flattenToLiteral` from `Component#visit` to `FormattedText#visitWithoutResult`.
+- Updated Mixins for Minecraft 26.4:
+  - `ServerLevelMixin` updated to the new `Level` constructor without the debug flag and biome zoom seed.
+  - `CommandSourceStackMixin` no longer implements the removed `SharedSuggestionProvider`.
+- Updated GitHub Actions branch triggers (`publish.yml` → `26.4`, `test.yml` → `26.4-dev`) and `settings.gradle` project name (`Necessities 26.4`).
+
+### Fixed
+- Permission nodes of commands (e.g. `necessities.command.fly`) can now be granted and denied by permission managers on NeoForge. Before, only the operator level counted there.
+
 ## [22.1.0] - 2026-12-13
 
 ### Changed

@@ -19,10 +19,10 @@ public class EnderChestCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "enderchest", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.enderchest"))
+                .requires(Necessities.API.requirePermission("command.enderchest"))
                 .executes(context -> openEnderChest(context.getSource(), context.getSource().getPlayerOrException()))
                 .then(Commands.argument("target", EntityArgument.player())
-                        .requires(source -> Necessities.API.hasPermission(source, "command.enderchest.others"))
+                        .requires(Necessities.API.requirePermission("command.enderchest.others"))
                         .executes(context -> openEnderChest(context.getSource(), EntityArgument.getPlayer(context, "target")))));
     }
 

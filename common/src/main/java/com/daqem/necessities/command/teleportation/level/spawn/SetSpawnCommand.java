@@ -12,7 +12,7 @@ public class SetSpawnCommand implements Command {
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "setspawn", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.setspawn"))
+                .requires(Necessities.API.requirePermission("command.setspawn"))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$getLevelData().necessities$setSpawnPosition(serverPlayer.necessities$getPosition());

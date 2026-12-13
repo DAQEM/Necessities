@@ -15,7 +15,7 @@ public class SpawnCommand implements Command {
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "spawn", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.spawn", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.spawn", PermissionLevel.ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() != null) {
                         if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {

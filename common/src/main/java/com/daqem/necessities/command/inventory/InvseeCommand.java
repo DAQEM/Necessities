@@ -19,7 +19,7 @@ public class InvseeCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "invsee", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.invsee"))
+                .requires(Necessities.API.requirePermission("command.invsee"))
                 .then(Commands.argument("target", EntityArgument.player())
                         .executes(context -> {
                             ServerPlayer target = EntityArgument.getPlayer(context, "target");

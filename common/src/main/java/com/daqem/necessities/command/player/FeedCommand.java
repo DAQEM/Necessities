@@ -19,7 +19,7 @@ public class    FeedCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "feed", literal -> literal
-                .requires(source -> Necessities.API.hasPermission(source, "command.feed"))
+                .requires(Necessities.API.requirePermission("command.feed"))
                 .executes(context -> feed(context.getSource(), Collections.singleton(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
                         .executes(context -> feed(context.getSource(), EntityArgument.getPlayers(context, "targets")))));
