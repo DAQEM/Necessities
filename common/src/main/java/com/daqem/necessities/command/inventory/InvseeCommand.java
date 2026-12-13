@@ -3,6 +3,7 @@ package com.daqem.necessities.command.inventory;
 import com.daqem.necessities.Necessities;
 import com.daqem.necessities.command.Command;
 import com.daqem.necessities.command.CommandManager;
+import com.daqem.necessities.inventory.InvseeContainer;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 
@@ -24,7 +25,7 @@ public class InvseeCommand implements Command {
                             ServerPlayer target = EntityArgument.getPlayer(context, "target");
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer viewer) {
                                 ((ServerPlayer) viewer).openMenu(new SimpleMenuProvider(
-                                        (id, inventory, p) -> ChestMenu.sixRows(id, inventory, target.getInventory()),
+                                        (id, inventory, p) -> ChestMenu.sixRows(id, inventory, new InvseeContainer(target.getInventory())),
                                         target.getDisplayName()
                                 ));
                                 return 1;

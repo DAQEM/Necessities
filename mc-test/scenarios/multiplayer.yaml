@@ -1,0 +1,77 @@
+name: necessities_multiplayer
+topology:
+  server: true
+  clients: [alice, bob]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.bob.audit_mixins: {}
+  - client.alice.connect: {}
+  - client.bob.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-16, 3, -16], to: [16, 3, 16], block: "minecraft:stone" }
+  - server.player.teleport: { name: "alice", pos: [-8.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.player.teleport: { name: "bob", pos: [8.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: tpa_request_and_accept
+    steps:
+      - server.player.teleport: { name: "alice", pos: [-8.5, 4.0, 0.5] }
+      - server.player.teleport: { name: "bob", pos: [8.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "tpa bob", as_player: "alice", save_as: tpa_cmd }
+      - assert:
+          expr: "tpa_cmd.success == true"
+      - server.run_command: { command: "tpaccept", as_player: "bob", save_as: accept_cmd }
+      - assert:
+          expr: "accept_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.player.query: { save_as: alice_cli }
+          expr: "abs(alice_cli.pos[0] - 8.5) < 1.5 && abs(alice_cli.pos[2] - 0.5) < 1.5"
+      - server.player.query: { name: "alice", save_as: alice_srv }
+      - assert:
+          expr: "abs(alice_srv.pos[0] - 8.5) < 1.5 && abs(alice_srv.pos[2] - 0.5) < 1.5"
+          message: "Alice should be teleported to Bob after /tpaccept"
+
+  - name: invsee_opens_target_inventory_screen
+    steps:
+      - server.run_command: { command: "invsee bob", as_player: "alice", save_as: invsee_cmd }
+      - assert:
+          expr: "invsee_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: invsee_screen }
+          expr: "invsee_screen.open == true"
+      - client.alice.screen.close: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: invsee_closed }
+          expr: "invsee_closed.open == false"
+
+  - name: vanish_and_nick_multiplayer_packets
+    steps:
+      - server.run_command: { command: "nick CoolAlice", as_player: "alice", save_as: nick_cmd }
+      - assert:
+          expr: "nick_cmd.success == true"
+      - server.run_command: { command: "vanish", as_player: "alice", save_as: vanish_on }
+      - assert:
+          expr: "vanish_on.success == true"
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "vanish", as_player: "alice", save_as: vanish_off }
+      - assert:
+          expr: "vanish_off.success == true"
+      - server.run_command: { command: "delnick", as_player: "alice", save_as: delnick_cmd }
+      - assert:
+          expr: "delnick_cmd.success == true"

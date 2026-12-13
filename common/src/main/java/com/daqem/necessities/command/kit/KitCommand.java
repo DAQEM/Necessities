@@ -27,6 +27,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 
 public class KitCommand implements Command {
@@ -98,7 +99,7 @@ public class KitCommand implements Command {
 
             for (ItemStack stack : kit.createItems()) {
                 if (!player.getInventory().add(stack.copy())) {
-                    player.drop(stack.copy(), false);
+                    player.drop(stack.copy(), false, Prediction.SERVER_ONLY);
                 }
             }
 

@@ -1,0 +1,42 @@
+name: necessities_smoke
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-10, 3, -10], to: [10, 3, 10], block: "minecraft:stone" }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: mod_loaded_on_both_sides
+    steps:
+      - server.hello: { save_as: srv }
+      - client.alice.hello: { save_as: cli }
+      - assert:
+          expr: "srv.mods contains 'necessities' && cli.mods contains 'necessities'"
+          message: "Necessities must be loaded on both server and client"
+
+  - name: yamlconfig_files_created
+    steps:
+      - fs.assert_exists: { path: "config/necessities/necessities.yaml", scope: server, exists: true }
+      - fs.assert_exists: { path: "config/necessities/commands.yaml", scope: server, exists: true }
+      - fs.read: { path: "config/necessities/necessities.yaml", scope: server, save_as: cfg }
+      - assert:
+          expr: "cfg.content contains 'homesLimit'"
+          message: "necessities.yaml should contain expected config keys"
+
+  - name: player_can_join_and_move
+    steps:
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.player.query: { save_as: before }
+      - client.alice.input.move: { forward: true, ticks: 8 }
+      - client.alice.player.query: { save_as: after }
+      - assert:
+          expr: "after.pos[0] != before.pos[0] || after.pos[2] != before.pos[2]"
+          message: "Client player should move forward on the platform"

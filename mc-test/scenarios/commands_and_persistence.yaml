@@ -1,0 +1,241 @@
+name: necessities_commands_and_persistence
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-16, 3, -16], to: [16, 3, 16], block: "minecraft:stone" }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.player.set_gamemode: { name: "alice", mode: "survival" }
+  # Wait >60 ticks so ServerPlayer#spawnInvulnerableTime expires deterministically
+  - server.wait_ticks: { ticks: 65 }
+
+cases:
+  - name: gamemode_and_alias_sync
+    steps:
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.run_command: { command: "gm creative", as_player: "alice", save_as: gm_cmd }
+      - assert:
+          expr: "gm_cmd.success == true"
+          message: "/gm creative alias should succeed"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: srv_creative }
+          expr: "srv_creative.gamemode == 'creative'"
+      - server.run_command: { command: "gamemode survival", as_player: "alice", save_as: gm_back }
+      - assert:
+          expr: "gm_back.success == true"
+      - server.player.query: { name: "alice", save_as: srv_survival }
+      - assert:
+          expr: "srv_survival.gamemode == 'survival'"
+
+  - name: god_mode_and_heal
+    steps:
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.run_command: { command: "heal", as_player: "alice" }
+      - server.run_command: { command: "god", as_player: "alice", save_as: god_on }
+      - assert:
+          expr: "god_on.success == true"
+      - server.run_command: { command: "damage alice 6 minecraft:generic" }
+      - server.wait_ticks: { ticks: 5 }
+      - server.player.query: { name: "alice", save_as: after_god_dmg }
+      - assert:
+          expr: "after_god_dmg.health == 20.0"
+          message: "God mode must prevent damage"
+      - server.run_command: { command: "god", as_player: "alice", save_as: god_off }
+      - assert:
+          expr: "god_off.success == true"
+      - server.run_command: { command: "damage alice 6 minecraft:generic" }
+      - server.wait_ticks: { ticks: 5 }
+      - server.player.query: { name: "alice", save_as: after_real_dmg }
+      - assert:
+          expr: "after_real_dmg.health < 20.0"
+          message: "Disabling god mode must allow damage again"
+      - server.run_command: { command: "heal", as_player: "alice", save_as: heal_cmd }
+      - assert:
+          expr: "heal_cmd.success == true"
+      - server.player.query: { name: "alice", save_as: after_heal }
+      - assert:
+          expr: "after_heal.health == 20.0 && after_heal.food == 20"
+          message: "/heal must restore full health and food"
+
+  - name: enderchest_opens_container_screen
+    steps:
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.run_command: { command: "enderchest", as_player: "alice", save_as: ec_cmd }
+      - assert:
+          expr: "ec_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: ec_screen }
+          expr: "ec_screen.open == true"
+      - client.alice.screen.close: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: ec_closed }
+          expr: "ec_closed.open == false"
+
+  - name: home_warp_spawn_and_back_teleportation
+    steps:
+      - server.player.teleport: { name: "alice", pos: [8.5, 4.0, 8.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "sethome base", as_player: "alice", save_as: sethome_cmd }
+      - assert:
+          expr: "sethome_cmd.success == true"
+      - server.player.teleport: { name: "alice", pos: [-8.5, 4.0, -8.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "setwarp plaza", as_player: "alice", save_as: setwarp_cmd }
+      - assert:
+          expr: "setwarp_cmd.success == true"
+      - server.run_command: { command: "home base", as_player: "alice", save_as: home_cmd }
+      - assert:
+          expr: "home_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.player.query: { save_as: cli_at_home }
+          expr: "abs(cli_at_home.pos[0] - 8.5) < 1.0 && abs(cli_at_home.pos[2] - 8.5) < 1.0"
+      - server.player.query: { name: "alice", save_as: srv_at_home }
+      - assert:
+          expr: "abs(srv_at_home.pos[0] - 8.5) < 1.0 && abs(srv_at_home.pos[2] - 8.5) < 1.0"
+      - server.run_command: { command: "back", as_player: "alice", save_as: back_cmd }
+      - assert:
+          expr: "back_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.player.query: { save_as: cli_at_back }
+          expr: "abs(cli_at_back.pos[0] - (-8.5)) < 1.0 && abs(cli_at_back.pos[2] - (-8.5)) < 1.0"
+      - server.run_command: { command: "setspawn", as_player: "alice", save_as: setspawn_cmd }
+      - assert:
+          expr: "setspawn_cmd.success == true"
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "spawn", as_player: "alice", save_as: spawn_cmd }
+      - assert:
+          expr: "spawn_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: srv_at_spawn }
+          expr: "abs(srv_at_spawn.pos[0] - (-8.5)) < 1.0 && abs(srv_at_spawn.pos[2] - (-8.5)) < 1.0"
+      - server.run_command: { command: "delhome base", as_player: "alice" }
+      - server.run_command: { command: "delwarp plaza", as_player: "alice" }
+
+  - name: time_and_weather_commands
+    steps:
+      - server.run_command: { command: "day", as_player: "alice", save_as: day_cmd }
+      - server.run_command: { command: "night", as_player: "alice", save_as: night_cmd }
+      - server.run_command: { command: "noon", as_player: "alice", save_as: noon_cmd }
+      - server.run_command: { command: "midnight", as_player: "alice", save_as: midnight_cmd }
+      - server.run_command: { command: "rain", as_player: "alice", save_as: rain_cmd }
+      - server.run_command: { command: "thunder", as_player: "alice", save_as: thunder_cmd }
+      - server.run_command: { command: "sun", as_player: "alice", save_as: sun_cmd }
+      - assert:
+          expr: "day_cmd.success && night_cmd.success && noon_cmd.success && midnight_cmd.success && rain_cmd.success && thunder_cmd.success && sun_cmd.success"
+          message: "All time and weather commands must succeed on MC 26.3"
+
+  - name: kit_delivery_and_overflow_drop
+    steps:
+      - fs.write:
+          path: "config/necessities/kits/e2e_kit.json"
+          scope: server
+          content: |
+            {
+              "cooldown": 0,
+              "items": [
+                {
+                  "id": "minecraft:diamond",
+                  "count": 3
+                }
+              ]
+            }
+      # Restart server so config kit is loaded on both Fabric and NeoForge
+      # (Knot 22.2.10 NeoForgeReloadRegistry clears DATA_LISTENERS after initial boot)
+      - client.alice.disconnect: {}
+      - server.restart: {}
+      - client.alice.connect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "kit e2e_kit", as_player: "alice", save_as: kit_cmd }
+      - assert:
+          expr: "kit_cmd.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: inv_after_kit }
+          expr: "len(inv_after_kit.inventory) >= 1"
+      # Fill all 36 main inventory slots to trigger ServerPlayer#drop(ItemStack, boolean, Prediction.SERVER_ONLY)
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:cobblestone", count: 2304 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "kit e2e_kit", as_player: "alice", save_as: kit_overflow }
+      - assert:
+          expr: "kit_overflow.success == true"
+          message: "/kit with full inventory must drop overflow cleanly via 26.3 Prediction.SERVER_ONLY"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.query_entities: { center: [0.5, 4.0, 0.5], radius: 8.0, entity_type: "minecraft:item", save_as: dropped_items }
+          expr: "len(dropped_items.entities) >= 1"
+      - server.player.clear_inventory: { name: "alice" }
+
+  - name: home_and_warp_persist_across_restart
+    steps:
+      - server.player.teleport: { name: "alice", pos: [10.5, 4.0, -6.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "sethome persist_home", as_player: "alice" }
+      - server.player.teleport: { name: "alice", pos: [-10.5, 4.0, 6.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "setwarp persist_warp", as_player: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.disconnect: {}
+      - server.restart: {}
+      - client.alice.connect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "home persist_home", as_player: "alice", save_as: home_after_restart }
+      - assert:
+          expr: "home_after_restart.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: srv_persist_home }
+          expr: "abs(srv_persist_home.pos[0] - 10.5) < 1.0 && abs(srv_persist_home.pos[2] - (-6.5)) < 1.0"
+      - server.run_command: { command: "warp persist_warp", as_player: "alice", save_as: warp_after_restart }
+      - assert:
+          expr: "warp_after_restart.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query: { name: "alice", save_as: srv_persist_warp }
+          expr: "abs(srv_persist_warp.pos[0] - (-10.5)) < 1.0 && abs(srv_persist_warp.pos[2] - 6.5) < 1.0"
