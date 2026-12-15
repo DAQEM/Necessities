@@ -7,6 +7,9 @@ import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 public class SetSpawnCommand implements Command {
 
@@ -16,7 +19,12 @@ public class SetSpawnCommand implements Command {
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$getLevelData().necessities$setSpawnPosition(serverPlayer.necessities$getPosition());
-                        context.getSource().getLevel().setRespawnData(serverPlayer.necessities$getNewRespawnData());
+                        // The world spawn can only be in the overworld.
+                        ServerLevel level = context.getSource().getLevel();
+                        if (level.dimension() == Level.OVERWORLD) {
+                            ServerPlayer player = context.getSource().getPlayer();
+                            level.setDefaultSpawnPos(player.blockPosition(), player.getYRot());
+                        }
                         serverPlayer.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.spawn.set"), false);
                         return 1;
                     } else {

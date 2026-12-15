@@ -21,7 +21,7 @@ public class ChatFormatter {
 
     public static MutableComponent flattenToLiteral(Component component) {
         MutableComponent builder = Component.empty();
-        component.visitWithoutResult((style, string) -> {
+        component.visit((style, string) -> {
             builder.append(Component.literal(string).withStyle(style));
             return Optional.empty();
         }, Style.EMPTY);

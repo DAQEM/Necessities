@@ -6,13 +6,13 @@ import com.daqem.necessities.command.CommandManager;
 import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.commands.Commands;
 
 public class AFKCommand implements Command {
 
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "afk", literal -> literal
-                .requires(Necessities.API.requirePermission("command.afk", PermissionLevel.ALL)));
+                .requires(Necessities.API.requirePermission("command.afk", Commands.LEVEL_ALL)));
     }
 }

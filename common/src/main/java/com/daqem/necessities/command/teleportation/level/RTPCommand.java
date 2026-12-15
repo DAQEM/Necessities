@@ -1,5 +1,6 @@
 package com.daqem.necessities.command.teleportation.level;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.daqem.necessities.Necessities;
@@ -10,17 +11,19 @@ import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.daqem.necessities.model.Position;
 import com.mojang.brigadier.CommandDispatcher;
 
+import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 public class RTPCommand implements Command {
@@ -28,7 +31,7 @@ public class RTPCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "rtp", literal -> literal
-                .requires(Necessities.API.requirePermission("command.rtp", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.rtp", Commands.LEVEL_ALL))
                 .executes(context -> rtp(context.getSource())));
     }
 
@@ -73,9 +76,8 @@ public class RTPCommand implements Command {
         int z = (int) (Math.sin(angle) * distance);
 
         ChunkPos chunkPos = new ChunkPos(x >> 4, z >> 4);
-        ServerChunkCache chunkSource = level.getChunkSource();
 
-        chunkSource.addTicketAndLoadWithRadius(TicketType.PORTAL, chunkPos, 2).thenAccept(result -> {
+        loadChunks(level.getChunkSource(), chunkPos, 2).thenAccept(result -> {
             level.getServer().execute(() -> {
                 // If player disconnected while waiting, stop.
                 if (((ServerPlayer) serverPlayer).isRemoved()) return;
@@ -92,7 +94,7 @@ public class RTPCommand implements Command {
                             z + 0.5,
                             serverPlayer.necessities$getPosition().yaw,
                             serverPlayer.necessities$getPosition().pitch,
-                            level.dimension().identifier()
+                            level.dimension().location()
                     ), delay, null, 0, (player) -> {
                         player.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.rtp.success", x, y, z), false);
                         player.necessities$setLastRTPTime(System.currentTimeMillis());
@@ -108,6 +110,17 @@ public class RTPCommand implements Command {
             );
             return null;
         });
+    }
+
+    private static CompletableFuture<Void> loadChunks(ServerChunkCache chunkSource, ChunkPos center, int radius) {
+        // Keeps the chunks loaded until the player arrives.
+        chunkSource.addRegionTicket(TicketType.PORTAL, center, radius, center.getWorldPosition());
+
+        // ServerChunkCache#getChunkFuture blocks on the server thread, so it has to be called from another one.
+        return CompletableFuture.supplyAsync(() -> ChunkPos.rangeClosed(center, radius)
+                        .map(pos -> chunkSource.getChunkFuture(pos.x, pos.z, ChunkStatus.FULL, true))
+                        .toArray(CompletableFuture[]::new), Util.backgroundExecutor())
+                .thenCompose(CompletableFuture::allOf);
     }
 
     private boolean isSafe(BlockState ground, ServerLevel level, BlockPos pos) {

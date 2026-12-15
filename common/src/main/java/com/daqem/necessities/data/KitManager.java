@@ -7,14 +7,13 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import java.io.BufferedReader;
 import java.nio.file.Files;
@@ -29,7 +28,7 @@ import java.util.stream.Stream;
 
 public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
-    private ImmutableMap<Identifier, Kit> kits = ImmutableMap.of();
+    private ImmutableMap<ResourceLocation, Kit> kits = ImmutableMap.of();
 
     private static KitManager instance;
 
@@ -38,21 +37,21 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
     }
 
     @Override
-    protected @NotNull List<Kit> prepare(ResourceManager resourceManager, @NonNull ProfilerFiller profilerFiller) {
+    protected @NotNull List<Kit> prepare(ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
         // 1. Load from Datapacks
-        Map<Identifier, Resource> resourceMap = resourceManager.listResources("necessities/kits", (resourceLocation) ->
+        Map<ResourceLocation, Resource> resourceMap = resourceManager.listResources("necessities/kits", (resourceLocation) ->
                         resourceLocation.getPath().endsWith(".json")).entrySet().stream()
                 .collect(Collectors.toMap(entry ->
-                                Identifier.fromNamespaceAndPath(
+                                ResourceLocation.fromNamespaceAndPath(
                                         entry.getKey().getNamespace(),
                                         entry.getKey().getPath()
                                                 .substring(0, entry.getKey().getPath().length() - ".json".length())
                                                 .substring("necessities/kits/".length())),
                         Map.Entry::getValue));
 
-        Map<Identifier, JsonObject> map = new HashMap<>();
-        for (Map.Entry<Identifier, Resource> entry : resourceMap.entrySet()) {
-            Identifier location = entry.getKey();
+        Map<ResourceLocation, JsonObject> map = new HashMap<>();
+        for (Map.Entry<ResourceLocation, Resource> entry : resourceMap.entrySet()) {
+            ResourceLocation location = entry.getKey();
             try {
                 JsonObject jsonElement = GsonHelper.parse(entry.getValue().openAsReader());
                 map.put(location, jsonElement);
@@ -84,7 +83,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
                                     namespace = Necessities.MOD_ID;
                                     resourcePath = relativePath;
                                 }
-                                Identifier location = Identifier.fromNamespaceAndPath(namespace, resourcePath);
+                                ResourceLocation location = ResourceLocation.fromNamespaceAndPath(namespace, resourcePath);
                                 // Config files override datapack files with the same ID
                                 map.put(location, jsonElement);
                             } catch (Exception e) {
@@ -99,8 +98,8 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
         // 3. Parse gathered JSON objects
         List<Kit> kits = new ArrayList<>();
 
-        for (Map.Entry<Identifier, JsonObject> entry : map.entrySet()) {
-            Identifier location = entry.getKey();
+        for (Map.Entry<ResourceLocation, JsonObject> entry : map.entrySet()) {
+            ResourceLocation location = entry.getKey();
             JsonObject jsonObject = entry.getValue();
 
             try {
@@ -119,7 +118,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
     }
 
     @Override
-    protected void apply(List<Kit> object, @NonNull ResourceManager resourceManager, @NonNull ProfilerFiller profilerFiller) {
+    protected void apply(List<Kit> object, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
         Necessities.API.info("Loaded {} kits", object.size());
         this.kits = object.stream()
                 .collect(ImmutableMap.toImmutableMap(
@@ -136,7 +135,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
         return kits.values().asList();
     }
 
-    public Optional<Kit> getKit(Identifier location) {
+    public Optional<Kit> getKit(ResourceLocation location) {
         return Optional.ofNullable(kits.get(location));
     }
 }

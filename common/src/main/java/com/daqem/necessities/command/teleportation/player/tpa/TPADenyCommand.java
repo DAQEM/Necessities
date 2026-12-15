@@ -7,14 +7,14 @@ import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.commands.Commands;
 
 public class TPADenyCommand implements Command {
 
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "tpadeny", literal -> literal
-                .requires(Necessities.API.requirePermission("command.tpadeny", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.tpadeny", Commands.LEVEL_ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                         serverPlayer.necessities$denyTPARequest();

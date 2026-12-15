@@ -6,12 +6,11 @@ import com.daqem.necessities.command.CommandManager;
 import com.daqem.necessities.config.NecessitiesConfig;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.StringArgument;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 
 public class GodCommand implements Command {
@@ -20,12 +19,12 @@ public class GodCommand implements Command {
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "god", literal -> literal
                 .requires(Necessities.API.requirePermission("command.god"))
-                .then(Commands.argument("player", StringArgument.string())
-                        .suggests(SuggestionProviders.serverOnly((server, context, builder) ->
-                                SuggestionContext.suggest(
-                                        server.getPlayerList().getPlayers().stream()
-                                                .filter(player -> player != context.getSource().entity())
-                                                .map(player -> player.getGameProfile().name()), builder)))
+                .then(Commands.argument("player", StringArgumentType.string())
+                        .suggests((context, builder) ->
+                                SharedSuggestionProvider.suggest(
+                                        context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                                .filter(player -> player != context.getSource().getEntity())
+                                                .map(player -> player.getGameProfile().getName()), builder))
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
                                 if (!NecessitiesConfig.godModeAllow.get()) {
@@ -33,10 +32,10 @@ public class GodCommand implements Command {
                                     return 0;
                                 }
 
-                                String playerName = StringArgument.getString(context, "player");
+                                String playerName = StringArgumentType.getString(context, "player");
                                 ServerPlayer target = context.getSource().getServer().getPlayerList().getPlayers().stream()
                                         .filter(player -> player != context.getSource().getPlayer())
-                                        .filter(player -> player.getGameProfile().name().equals(playerName)).findFirst().orElse(null);
+                                        .filter(player -> player.getGameProfile().getName().equals(playerName)).findFirst().orElse(null);
                                 if (target instanceof NecessitiesServerPlayer targetServerPlayer) {
                                     targetServerPlayer.necessities$toggleGodMode();
                                     if (targetServerPlayer.necessities$hasGodMode()) {
