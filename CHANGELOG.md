@@ -4,6 +4,21 @@ All notable changes to Necessities are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.1.0-PR2] - 2026-12-15
+
+### Changed
+- Updated Knot to `9.2.0-PR2` and YAMLConfig to `9.1.0-PR3`.
+- The test kits are now loaded by both `testmod-fabric` and `testmod-neoforge`, and include a kit with enchantments. The NeoForge test runs now use `necessities_test` instead of `jobsplus_test`.
+
+### Fixed
+- `/afk` failed with "Unknown or incomplete command".
+- The AFK status of a player ended when anyone sent a chat message or used `/say`. Now only messages from the player themself end it.
+- Clients with Necessities installed were never detected and always received messages in the language of the server. They now receive translatable messages, other clients still receive plain text.
+- `/spawn` teleported to 0, 0, 0 in a new world until the world was saved for the first time. It now uses the world spawn right away.
+- Kits with components that need registries, such as enchantments, failed to load.
+- Removed the missing `icon.png` from `fabric.mod.json`.
+- Removed an unreachable case from `/sethome` without a name. Its behavior is unchanged.
+
 ## [9.1.0-PR1] - 2026-12-15
 
 Backport of Necessities 23.1.0 (Minecraft 26.4) to Minecraft 1.21.1. The commands, permission nodes, configs, kits and saved data of 26.4 are kept, except for the differences below.

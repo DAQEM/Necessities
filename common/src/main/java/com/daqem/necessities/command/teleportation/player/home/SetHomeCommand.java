@@ -1,7 +1,5 @@
 package com.daqem.necessities.command.teleportation.player.home;
 
-import java.util.List;
-
 import com.daqem.necessities.Necessities;
 import com.daqem.necessities.command.Command;
 import com.daqem.necessities.command.CommandManager;
@@ -39,7 +37,7 @@ public class SetHomeCommand implements Command {
                         }))
                 .executes(context -> {
                     if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
-                        if (serverPlayer.necessities$getHomes().isEmpty() || serverPlayer.necessities$getHomes().size() == 1) {
+                        if (serverPlayer.necessities$getHomes().size() <= 1) {
                             Home home = new Home("home", serverPlayer.necessities$getPosition());
                             try {
                                 serverPlayer.necessities$addHome(home);
@@ -47,11 +45,6 @@ public class SetHomeCommand implements Command {
                                 serverPlayer.necessities$sendFailedSystemMessage(Necessities.prefixedFailureTranslatable("commands.home.limit"));
                                 return 0;
                             }
-                            serverPlayer.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.home.set", Necessities.colored("home")), false);
-                            return 1;
-                        } else if (serverPlayer.necessities$getHomes().size() == 1) {
-                            Home home = new Home("home", serverPlayer.necessities$getPosition());
-                            serverPlayer.necessities$setHomes(List.of(home));
                             serverPlayer.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.home.set", Necessities.colored("home")), false);
                             return 1;
                         } else {

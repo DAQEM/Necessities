@@ -3,6 +3,7 @@ package com.daqem.necessities.command.player;
 import com.daqem.necessities.Necessities;
 import com.daqem.necessities.command.Command;
 import com.daqem.necessities.command.CommandManager;
+import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -13,6 +14,14 @@ public class AFKCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "afk", literal -> literal
-                .requires(Necessities.API.requirePermission("command.afk", Commands.LEVEL_ALL)));
+                .requires(Necessities.API.requirePermission("command.afk", Commands.LEVEL_ALL))
+                .executes(context -> {
+                    if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
+                        serverPlayer.necessities$setAFK(true);
+                        return 1;
+                    }
+                    context.getSource().sendFailure(NEEDS_PLAYER_ERROR);
+                    return 0;
+                }));
     }
 }
