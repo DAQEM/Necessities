@@ -11,6 +11,7 @@
     "PlayerListMixin",
     "PlayerMixin",
     "PrimaryLevelDataMixin",
+    "ServerAdvancementManagerMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin"
   ],

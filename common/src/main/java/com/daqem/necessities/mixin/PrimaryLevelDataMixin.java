@@ -35,6 +35,10 @@ public abstract class PrimaryLevelDataMixin implements ServerLevelData, WorldDat
 
     @Override
     public Position necessities$getSpawnPosition() {
+        // A new world has no spawn position of its own until it is set or saved.
+        if (necessities$spawnPosition.equals(Position.ZERO)) {
+            return Position.fromRespawnData(this);
+        }
         return necessities$spawnPosition;
     }
 

@@ -4,9 +4,13 @@ import com.daqem.necessities.Necessities;
 import com.daqem.necessities.model.Kit;
 import com.daqem.yamlconfig.platform.Services;
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -29,6 +33,9 @@ import java.util.stream.Stream;
 public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
     private ImmutableMap<ResourceLocation, Kit> kits = ImmutableMap.of();
+
+    // The registries of the current reload, needed for components such as enchantments.
+    private HolderLookup.Provider registries = RegistryAccess.EMPTY;
 
     private static KitManager instance;
 
@@ -97,6 +104,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
         // 3. Parse gathered JSON objects
         List<Kit> kits = new ArrayList<>();
+        RegistryOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
 
         for (Map.Entry<ResourceLocation, JsonObject> entry : map.entrySet()) {
             ResourceLocation location = entry.getKey();
@@ -104,7 +112,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
             try {
                 // Parse using Codec
-                Kit kitData = Kit.CODEC.parse(JsonOps.INSTANCE, jsonObject)
+                Kit kitData = Kit.CODEC.parse(ops, jsonObject)
                         .getOrThrow(JsonParseException::new);
 
                 // Assign the ID from the file location
@@ -125,6 +133,10 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
                         Kit::id,
                         kit -> kit
                 ));
+    }
+
+    public void setRegistries(HolderLookup.Provider registries) {
+        this.registries = registries;
     }
 
     public static KitManager getInstance() {

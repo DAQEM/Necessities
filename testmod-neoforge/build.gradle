@@ -16,7 +16,7 @@ neoForge {
     }
     runs {
         configureEach {
-            systemProperty('neoforge.enabledGameTestNamespaces', "jobsplus_test")
+            systemProperty('neoforge.enabledGameTestNamespaces', "necessities_test")
             ideName = "NeoForge Test ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
         client {
@@ -26,7 +26,7 @@ neoForge {
         data {
             data()
             gameDirectory = this.mkdir(this.file("runs/data"))
-            programArguments.addAll '--mod', "jobsplus_test", '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+            programArguments.addAll '--mod', "necessities_test", '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
         server {
             server()
@@ -35,7 +35,7 @@ neoForge {
         }
     }
     mods {
-        "jobsplus_test" {
+        "necessities_test" {
             sourceSet sourceSets.main
         }
     }

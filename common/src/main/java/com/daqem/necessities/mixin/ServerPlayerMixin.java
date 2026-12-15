@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.RelativeMovement;
@@ -66,6 +67,9 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     public abstract void sendSystemMessage(Component message, boolean overlay);
 
     @Shadow
+    public ServerGamePacketListenerImpl connection;
+
+    @Shadow
     private boolean disconnected;
 
     @Shadow
@@ -97,7 +101,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Unique
     @Nullable
-    private Boolean necessities$hasNecessitiesInstalled = false;
+    private Boolean necessities$hasNecessitiesInstalled = null;
 
     @Unique
     private boolean necessities$isAFK = false;
@@ -168,8 +172,13 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     @Override
     public boolean necessities$hasNecessitiesInstalled() {
         if (necessities$hasNecessitiesInstalled == null) {
-            boolean installed = Knot.NETWORKING.canSendToPlayer((ServerPlayer) (Object) this, ClientboundPingPacket.TYPE);
-            this.necessities$setNecessitiesInstalled(installed);
+            // Fake players have no open connection to check. Clients can still register channels after joining, so only
+            // a positive result is remembered.
+            if (this.connection == null || !this.connection.isAcceptingMessages()
+                    || !Knot.NETWORKING.canSendToPlayer((ServerPlayer) (Object) this, ClientboundPingPacket.TYPE)) {
+                return false;
+            }
+            this.necessities$setNecessitiesInstalled(true);
         }
         return necessities$hasNecessitiesInstalled;
     }
@@ -697,7 +706,11 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Inject(at = @At("HEAD"), method = "sendChatMessage(Lnet/minecraft/network/chat/OutgoingChatMessage;ZLnet/minecraft/network/chat/ChatType$Bound;)V")
     public void sendChatMessage(OutgoingChatMessage message, boolean filtered, ChatType.Bound chatType, CallbackInfo ci) {
-        if (necessities$isAFK() && necessities$sendsMessageThemself(chatType.chatType())) {
+        // Chat is sent to every player, so only a message from this player ends their AFK.
+        if (necessities$isAFK()
+                && message instanceof OutgoingChatMessage.Player playerMessage
+                && playerMessage.message().sender().equals(this.getUUID())
+                && necessities$sendsMessageThemself(chatType.chatType())) {
             necessities$setAFK(false);
         }
 
