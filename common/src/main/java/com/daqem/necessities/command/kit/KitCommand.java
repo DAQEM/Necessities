@@ -14,40 +14,37 @@ import com.daqem.necessities.data.KitManager;
 import com.daqem.necessities.level.NecessitiesServerPlayer;
 import com.daqem.necessities.model.Kit;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.StringArgument;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 
 public class KitCommand implements Command {
 
-    private static final SuggestionProvider<CommandSourceStack> SUGGEST_KITS = SuggestionProviders.serverOnly((server, context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> SUGGEST_KITS = (context, builder) -> {
         Set<String> suggestions = new HashSet<>();
         for (Kit kit : KitManager.getInstance().getKits()) {
             suggestions.add(kit.id().getPath());
         }
-        return SuggestionContext.suggest(suggestions, builder);
-    });
+        return SharedSuggestionProvider.suggest(suggestions, builder);
+    };
 
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "kit", literal -> literal
-                .requires(Necessities.API.requirePermission("command.kit", PermissionLevel.ALL))
-                .then(Commands.argument("kit", StringArgument.string())
+                .requires(Necessities.API.requirePermission("command.kit", Commands.LEVEL_ALL))
+                .then(Commands.argument("kit", StringArgumentType.string())
                         .suggests(SUGGEST_KITS)
-                        .executes(context -> giveKit(context, StringArgument.getString(context, "kit"))))
+                        .executes(context -> giveKit(context, StringArgumentType.getString(context, "kit"))))
                 .executes(this::listKits));
     }
 
@@ -86,7 +83,7 @@ public class KitCommand implements Command {
                 return 0;
             }
 
-            Identifier kitId = kit.id();
+            ResourceLocation kitId = kit.id();
             long cooldownMillis = kit.cooldown() * 1000L;
             long lastUsed = serverPlayer.necessities$getKitCooldown(kitId);
             long now = System.currentTimeMillis();
@@ -100,7 +97,7 @@ public class KitCommand implements Command {
 
             for (ItemStack stack : kit.createItems()) {
                 if (!player.getInventory().add(stack.copy())) {
-                    player.drop(stack.copy(), false, Prediction.SERVER_ONLY);
+                    player.drop(stack.copy(), false);
                 }
             }
 

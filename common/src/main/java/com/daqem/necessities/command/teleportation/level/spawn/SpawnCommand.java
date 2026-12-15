@@ -9,13 +9,13 @@ import com.daqem.necessities.model.Position;
 import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.commands.Commands;
 
 public class SpawnCommand implements Command {
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
          CommandManager.register(dispatcher, "spawn", literal -> literal
-                .requires(Necessities.API.requirePermission("command.spawn", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.spawn", Commands.LEVEL_ALL))
                 .executes(context -> {
                     if (context.getSource().getPlayer() != null) {
                         if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {

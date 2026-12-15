@@ -13,9 +13,8 @@ import com.daqem.necessities.model.Position;
 import com.daqem.necessities.model.TPARequest;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.storage.LevelData;
 
 public interface NecessitiesServerPlayer {
 
@@ -30,7 +29,7 @@ public interface NecessitiesServerPlayer {
     void necessities$setNecessitiesInstalled(boolean installed);
 
     NecessitiesServerLevel necessities$getLevel();
-    ServerLevel necessities$getLevel(Identifier dimension);
+    ServerLevel necessities$getLevel(ResourceLocation dimension);
     NecessitiesServerLevel necessities$getOverworld();
 
     NecessitiesLevelData necessities$getLevelData();
@@ -91,12 +90,10 @@ public interface NecessitiesServerPlayer {
     boolean necessities$isVanished();
     void necessities$setVanished(boolean vanished);
 
-    LevelData.RespawnData necessities$getNewRespawnData();
-
-    Map<Identifier, Long> necessities$getKitCooldowns();
-    void necessities$setKitCooldowns(Map<Identifier, Long> cooldowns);
-    long necessities$getKitCooldown(Identifier kitId);
-    void necessities$setKitCooldown(Identifier kitId, long timestamp);
+    Map<ResourceLocation, Long> necessities$getKitCooldowns();
+    void necessities$setKitCooldowns(Map<ResourceLocation, Long> cooldowns);
+    long necessities$getKitCooldown(ResourceLocation kitId);
+    void necessities$setKitCooldown(ResourceLocation kitId, long timestamp);
 
     int necessities$getHomeLimit();
     int necessities$getMaxNickLength();

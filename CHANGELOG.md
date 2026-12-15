@@ -4,6 +4,27 @@ All notable changes to Necessities are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.1.0-PR1] - 2026-12-15
+
+Backport of Necessities 23.1.0 (Minecraft 26.4) to Minecraft 1.21.1. The commands, permission nodes, configs, kits and saved data of 26.4 are kept, except for the differences below.
+
+### Changed
+- Backported Necessities and `testmod` to Minecraft 1.21.1 and Java 21 (Fabric API `0.116.19+1.21.1`, Fabric Loader `0.20.1`, NeoForge `21.1.268`, NeoForm `1.21.1-20240808.144430`, Parchment `2024.11.17`).
+- Updated upstream DAQEM library dependencies to the 1.21.1 snapshots Knot `9.2.0-PR1`, UILib `9.1.0-PR2` and YAMLConfig `9.1.0-PR2`.
+- The build uses `net.fabricmc.fabric-loom-remap` `1.17.21`, ModDevGradle `2.0.150` and Gradle `9.9.4`. `necessities-fabric` is published with intermediary names and `necessities.refmap.json`, `necessities-common` and `necessities-neoforge` use Mojang names.
+- CI: `publish.yml` runs on `1.21.1`, `test.yml` on `1.21.1-dev`, and the new `publish-snapshot.yml` publishes `-PR` versions from `1.21.1-snapshot` to the DAQEM Maven snapshots.
+
+### Differences from 23.1.0
+- Minecraft 1.21.1 only has a world spawn in the overworld. `/setspawn` in another dimension still sets the spawn of `/spawn`, but does not move the world spawn.
+- Minecraft 1.21.1 has one time for all dimensions. `/day`, `/noon`, `/night` and `/midnight` set it from every dimension.
+- `/sun`, `/rain` and `/thunder` also set the thunder time, like the `/weather` command.
+
+### API differences from 23.1.0
+- `Identifier` is `ResourceLocation`.
+- `Kit#items()` returns a list of `ItemStack` instead of `ItemStackTemplate`. The JSON format of kits is unchanged.
+- `Position#fromRespawnData` takes a `LevelData` instead of `LevelData.RespawnData`.
+- Removed `NecessitiesServerPlayer#necessities$getNewRespawnData`, as `LevelData.RespawnData` does not exist.
+
 ## [23.1.0] - 2026-12-13
 
 ### Added

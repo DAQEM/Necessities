@@ -12,10 +12,13 @@ import com.daqem.necessities.networking.clientbound.ClientboundPingPacket;
 import com.daqem.necessities.utils.ChatFormatter;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.GlobalPos;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.OutgoingChatMessage;
@@ -23,22 +26,18 @@ import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.LevelData;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -59,8 +58,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     @Unique
     private Map<String, Long> necessities$TeleportCooldowns = new HashMap<>();
 
-    public ServerPlayerMixin(Level level, GameProfile gameProfile) {
-        super(level, gameProfile);
+    public ServerPlayerMixin(Level level, BlockPos pos, float yRot, GameProfile gameProfile) {
+        super(level, pos, yRot, gameProfile);
     }
 
     @Shadow
@@ -73,13 +72,13 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     protected abstract boolean acceptsChatMessages();
 
     @Shadow
-    public abstract boolean teleportTo(@NonNull ServerLevel level, double x, double y, double z, @NonNull Set<Relative> relatives, float newYRot, float newXRot, boolean resetCamera);
+    public abstract boolean teleportTo(ServerLevel level, double x, double y, double z, Set<RelativeMovement> relativeMovements, float yRot, float xRot);
 
     @Shadow
-    public abstract @NonNull ServerLevel level();
+    public abstract void setCamera(@Nullable Entity entityToSpectate);
 
     @Shadow
-    public abstract CommandSourceStack createCommandSourceStack();
+    public abstract ServerLevel serverLevel();
 
     @Unique
     private Map<String, Home> necessities$Homes = new HashMap<>();
@@ -119,7 +118,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     private long necessities$LastRTPTime = 0;
 
     @Unique
-    private Map<Identifier, Long> necessities$KitCooldowns = new HashMap<>();
+    private Map<ResourceLocation, Long> necessities$KitCooldowns = new HashMap<>();
 
     @Override
     public UUID necessities$getUUID() {
@@ -131,7 +130,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         if (this.necessities$getNick() != null && !this.necessities$getNick().isEmpty()) {
             return ChatFormatter.format(this.necessities$getNick());
         }
-        return Necessities.coloredLiteral(this.getGameProfile().name());
+        return Necessities.coloredLiteral(this.getGameProfile().getName());
     }
 
     @Override
@@ -150,7 +149,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Override
     public void necessities$broadcastSystemMessage(Component message, boolean actionBar) {
-        if (this.level().getServer() instanceof MinecraftServer server) {
+        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
             server.sendSystemMessage(message);
 
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -186,13 +185,13 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     }
 
     @Override
-    public ServerLevel necessities$getLevel(Identifier dimension) {
-        return this.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
+    public ServerLevel necessities$getLevel(ResourceLocation dimension) {
+        return this.serverLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
     }
 
     @Override
     public NecessitiesServerLevel necessities$getOverworld() {
-        return (NecessitiesServerLevel) this.level().getServer().getLevel(Level.OVERWORLD);
+        return (NecessitiesServerLevel) this.serverLevel().getServer().getLevel(Level.OVERWORLD);
     }
 
     @Override
@@ -210,7 +209,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     public void necessities$teleport(Position position) {
         ServerLevel serverLevel = necessities$getLevel(position.dimension);
         this.necessities$setLastPosition();
-        this.teleportTo(serverLevel, position.x, position.y, position.z, Set.of(), position.yaw, position.pitch, true);
+        this.setCamera(this);
+        this.teleportTo(serverLevel, position.x, position.y, position.z, Set.of(), position.yaw, position.pitch);
     }
 
     @Override
@@ -482,7 +482,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Override
     public void necessities$broadcastNickChange() {
-        if (this.level().getServer() instanceof MinecraftServer server) {
+        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
             server.getPlayerList().broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of((ServerPlayer) (Object) this)));
         }
     }
@@ -513,7 +513,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
             return Optional.empty();
         }
 
-        if (this.level().getServer() instanceof MinecraftServer server) {
+        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
             ServerPlayer player = server.getPlayerList().getPlayer(necessities$lastMessageSender);
             if (player instanceof NecessitiesServerPlayer necessitiesServerPlayer) {
                 return Optional.of(necessitiesServerPlayer);
@@ -558,7 +558,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         // Update invisibility metadata first so spawn packets are correct
         this.setInvisible(vanished);
 
-        MinecraftServer server = this.level().getServer();
+        MinecraftServer server = this.serverLevel().getServer();
 
         if (vanished) {
             ClientboundPlayerInfoRemovePacket removePacket = new ClientboundPlayerInfoRemovePacket(List.of(this.getUUID()));
@@ -568,7 +568,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player == (Object) this) continue;
 
-                if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+                if (!player.hasPermissions(Commands.LEVEL_GAMEMASTERS)) {
                     player.connection.send(removePacket);
                     player.connection.send(removeEntitiesPacket);
                     player.sendSystemMessage(leftMessage);
@@ -584,7 +584,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player == (Object) this) continue;
 
-                if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+                if (!player.hasPermissions(Commands.LEVEL_GAMEMASTERS)) {
                     // Send tab list packet BEFORE spawning the entity
                     player.connection.send(addPacket);
                     player.sendSystemMessage(joinMessage);
@@ -594,8 +594,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
             }
 
             // Refresh entity tracking for everyone after confirming they have the tab info
-            this.level().getChunkSource().removeEntity(this);
-            this.level().getChunkSource().addEntity(this);
+            this.serverLevel().getChunkSource().removeEntity(this);
+            this.serverLevel().getChunkSource().addEntity(this);
 
             this.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.vanish.disabled"), false);
         }
@@ -612,34 +612,22 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     }
 
     @Override
-    public LevelData.RespawnData necessities$getNewRespawnData() {
-        return new LevelData.RespawnData(
-                new GlobalPos(
-                        this.level().dimension(),
-                        this.blockPosition()
-                ),
-                this.getYRot(),
-                this.getXRot()
-        );
-    }
-
-    @Override
-    public Map<Identifier, Long> necessities$getKitCooldowns() {
+    public Map<ResourceLocation, Long> necessities$getKitCooldowns() {
         return necessities$KitCooldowns;
     }
 
     @Override
-    public void necessities$setKitCooldowns(Map<Identifier, Long> cooldowns) {
+    public void necessities$setKitCooldowns(Map<ResourceLocation, Long> cooldowns) {
         this.necessities$KitCooldowns = cooldowns;
     }
 
     @Override
-    public long necessities$getKitCooldown(Identifier kitId) {
+    public long necessities$getKitCooldown(ResourceLocation kitId) {
         return necessities$KitCooldowns.getOrDefault(kitId, 0L);
     }
 
     @Override
-    public void necessities$setKitCooldown(Identifier kitId, long timestamp) {
+    public void necessities$setKitCooldown(ResourceLocation kitId, long timestamp) {
         necessities$KitCooldowns.put(kitId, timestamp);
     }
 
@@ -660,8 +648,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     }
 
     @Inject(at = @At("TAIL"), method = "addAdditionalSaveData")
-    public void addAdditionalSaveData(ValueOutput output, CallbackInfo ci) {
-        output.store("Necessities", ServerPlayerData.CODEC, new ServerPlayerData(
+    public void addAdditionalSaveData(CompoundTag compound, CallbackInfo ci) {
+        ServerPlayerData.CODEC.encodeStart(NbtOps.INSTANCE, new ServerPlayerData(
                 this.necessities$getHomes(),
                 this.necessities$getLastPosition(),
                 this.necessities$acceptsTPARequests(),
@@ -671,25 +659,33 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
                 this.necessities$getLastRTPTime(),
                 this.necessities$getKitCooldowns(),
                 this.necessities$getTeleportCooldowns()
-        ));
+        )).resultOrPartial(error -> Necessities.API.error("Failed to save the data of player {}: {}", this.getGameProfile().getName(), error))
+                .ifPresent(tag -> compound.put("Necessities", tag));
     }
 
     @Inject(at = @At("TAIL"), method = "readAdditionalSaveData")
-    public void readAdditionalSaveData(ValueInput input, CallbackInfo ci) {
-        input.read("Necessities", ServerPlayerData.CODEC).ifPresent(data -> {
-            this.necessities$Homes = data.homes().stream()
-                    .collect(Collectors.toMap(home -> home.name, home -> home));
-            this.necessities$LastPosition = data.lastPosition();
-            this.necessities$acceptsTPARequests = data.acceptsTPARequests();
-            if (data.nick() != null && !data.nick().isEmpty()) {
-                this.necessities$Nick = data.nick();
-            }
-            this.necessities$hasGodMode = data.hasGodMode();
-            this.necessities$vanished = data.vanished();
-            this.necessities$LastRTPTime = data.lastRTPTime();
-            this.necessities$KitCooldowns = new HashMap<>(data.kitCooldowns());
-            this.necessities$TeleportCooldowns = new HashMap<>(data.teleportCooldowns());
-        });
+    public void readAdditionalSaveData(CompoundTag compound, CallbackInfo ci) {
+        Tag necessitiesTag = compound.get("Necessities");
+        if (necessitiesTag == null) {
+            return;
+        }
+
+        ServerPlayerData.CODEC.parse(NbtOps.INSTANCE, necessitiesTag)
+                .resultOrPartial(error -> Necessities.API.error("Failed to load the data of player {}: {}", this.getGameProfile().getName(), error))
+                .ifPresent(data -> {
+                    this.necessities$Homes = data.homes().stream()
+                            .collect(Collectors.toMap(home -> home.name, home -> home));
+                    this.necessities$LastPosition = data.lastPosition();
+                    this.necessities$acceptsTPARequests = data.acceptsTPARequests();
+                    if (data.nick() != null && !data.nick().isEmpty()) {
+                        this.necessities$Nick = data.nick();
+                    }
+                    this.necessities$hasGodMode = data.hasGodMode();
+                    this.necessities$vanished = data.vanished();
+                    this.necessities$LastRTPTime = data.lastRTPTime();
+                    this.necessities$KitCooldowns = new HashMap<>(data.kitCooldowns());
+                    this.necessities$TeleportCooldowns = new HashMap<>(data.teleportCooldowns());
+                });
     }
 
     @Inject(at = @At("TAIL"), method = "getTabListDisplayName()Lnet/minecraft/network/chat/Component;", cancellable = true)
@@ -726,7 +722,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
     }
 
     @Inject(at = @At("HEAD"), method = "isInvulnerableTo", cancellable = true)
-    public void isInvulnerableTo(ServerLevel level, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    public void isInvulnerableTo(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
         if (necessities$hasGodMode()) {
             cir.setReturnValue(true);
         }

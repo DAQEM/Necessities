@@ -13,7 +13,6 @@ import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.OutgoingChatMessage;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.players.PlayerList;
 
 public class ReplyCommand implements Command {
@@ -21,7 +20,7 @@ public class ReplyCommand implements Command {
     @Override
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandManager.register(dispatcher, "reply", literal -> literal
-                .requires(Necessities.API.requirePermission("command.reply", PermissionLevel.ALL))
+                .requires(Necessities.API.requirePermission("command.reply", Commands.LEVEL_ALL))
                 .then(Commands.argument("message", MessageArgument.message())
                         .executes(context -> {
                             if (context.getSource().getPlayer() instanceof NecessitiesServerPlayer serverPlayer) {
