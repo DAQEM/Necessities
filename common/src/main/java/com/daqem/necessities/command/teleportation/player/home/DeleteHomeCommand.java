@@ -47,7 +47,7 @@ public class DeleteHomeCommand implements Command {
                             serverPlayer.necessities$sendFailedSystemMessage(Necessities.prefixedFailureTranslatable("commands.home.no_homes"));
                             return 0;
                         } else if (serverPlayer.necessities$getHomes().size() == 1) {
-                            Home home = serverPlayer.necessities$getHomes().getFirst();
+                            Home home = serverPlayer.necessities$getHomes().get(0);
                             serverPlayer.necessities$removeHome(home.name);
                             serverPlayer.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.home.delete", Necessities.colored(home.name)), false);
                             return 1;

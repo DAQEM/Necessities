@@ -4,13 +4,10 @@ import com.daqem.necessities.Necessities;
 import com.daqem.necessities.model.Kit;
 import com.daqem.yamlconfig.platform.Services;
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.RegistryOps;
+import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -34,9 +31,6 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
     private ImmutableMap<ResourceLocation, Kit> kits = ImmutableMap.of();
 
-    // The registries of the current reload, needed for components such as enchantments.
-    private HolderLookup.Provider registries = RegistryAccess.EMPTY;
-
     private static KitManager instance;
 
     public KitManager() {
@@ -49,7 +43,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
         Map<ResourceLocation, Resource> resourceMap = resourceManager.listResources("necessities/kits", (resourceLocation) ->
                         resourceLocation.getPath().endsWith(".json")).entrySet().stream()
                 .collect(Collectors.toMap(entry ->
-                                ResourceLocation.fromNamespaceAndPath(
+                                new ResourceLocation(
                                         entry.getKey().getNamespace(),
                                         entry.getKey().getPath()
                                                 .substring(0, entry.getKey().getPath().length() - ".json".length())
@@ -90,7 +84,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
                                     namespace = Necessities.MOD_ID;
                                     resourcePath = relativePath;
                                 }
-                                ResourceLocation location = ResourceLocation.fromNamespaceAndPath(namespace, resourcePath);
+                                ResourceLocation location = new ResourceLocation(namespace, resourcePath);
                                 // Config files override datapack files with the same ID
                                 map.put(location, jsonElement);
                             } catch (Exception e) {
@@ -104,7 +98,6 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
         // 3. Parse gathered JSON objects
         List<Kit> kits = new ArrayList<>();
-        RegistryOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
 
         for (Map.Entry<ResourceLocation, JsonObject> entry : map.entrySet()) {
             ResourceLocation location = entry.getKey();
@@ -112,8 +105,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
 
             try {
                 // Parse using Codec
-                Kit kitData = Kit.CODEC.parse(ops, jsonObject)
-                        .getOrThrow(JsonParseException::new);
+                Kit kitData = Util.getOrThrow(Kit.CODEC.parse(JsonOps.INSTANCE, jsonObject), JsonParseException::new);
 
                 // Assign the ID from the file location
                 kits.add(kitData.withId(location));
@@ -133,10 +125,6 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
                         Kit::id,
                         kit -> kit
                 ));
-    }
-
-    public void setRegistries(HolderLookup.Provider registries) {
-        this.registries = registries;
     }
 
     public static KitManager getInstance() {

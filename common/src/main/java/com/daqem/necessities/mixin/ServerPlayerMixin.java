@@ -14,7 +14,6 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -22,7 +21,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.OutgoingChatMessage;
-import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
@@ -153,7 +151,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Override
     public void necessities$broadcastSystemMessage(Component message, boolean actionBar) {
-        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
+        MinecraftServer server = this.serverLevel().getServer();
+        if (server != null) {
             server.sendSystemMessage(message);
 
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -422,7 +421,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         if (requests.isEmpty()) {
             this.necessities$sendSystemMessage(Necessities.prefixedFailureTranslatable("commands.tpa.no_requests"), false);
         } else {
-            TPARequest request = requests.getFirst();
+            TPARequest request = requests.get(0);
             this.necessities$acceptTPARequest(request);
         }
     }
@@ -440,7 +439,7 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         if (requests.isEmpty()) {
             this.necessities$sendSystemMessage(Necessities.prefixedFailureTranslatable("commands.tpa.no_requests"), false);
         } else {
-            TPARequest request = requests.getFirst();
+            TPARequest request = requests.get(0);
             this.necessities$denyTPARequest(request);
         }
     }
@@ -491,7 +490,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Override
     public void necessities$broadcastNickChange() {
-        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
+        MinecraftServer server = this.serverLevel().getServer();
+        if (server != null) {
             server.getPlayerList().broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of((ServerPlayer) (Object) this)));
         }
     }
@@ -522,7 +522,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
             return Optional.empty();
         }
 
-        if (this.serverLevel().getServer() instanceof MinecraftServer server) {
+        MinecraftServer server = this.serverLevel().getServer();
+        if (server != null) {
             ServerPlayer player = server.getPlayerList().getPlayer(necessities$lastMessageSender);
             if (player instanceof NecessitiesServerPlayer necessitiesServerPlayer) {
                 return Optional.of(necessitiesServerPlayer);
@@ -706,32 +707,33 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
 
     @Inject(at = @At("HEAD"), method = "sendChatMessage(Lnet/minecraft/network/chat/OutgoingChatMessage;ZLnet/minecraft/network/chat/ChatType$Bound;)V")
     public void sendChatMessage(OutgoingChatMessage message, boolean filtered, ChatType.Bound chatType, CallbackInfo ci) {
+        ResourceKey<ChatType> type = this.level().registryAccess().registryOrThrow(Registries.CHAT_TYPE)
+                .getResourceKey(chatType.chatType()).orElse(null);
+
         // Chat is sent to every player, so only a message from this player ends their AFK.
         if (necessities$isAFK()
                 && message instanceof OutgoingChatMessage.Player playerMessage
                 && playerMessage.message().sender().equals(this.getUUID())
-                && necessities$sendsMessageThemself(chatType.chatType())) {
+                && necessities$sendsMessageThemself(type)) {
             necessities$setAFK(false);
         }
 
         if (this.acceptsChatMessages()) {
-            if (chatType.chatType().is(ChatType.MSG_COMMAND_INCOMING) || chatType.chatType().is(ChatType.TEAM_MSG_COMMAND_INCOMING)) {
-                if (message instanceof OutgoingChatMessage.Player(
-                        PlayerChatMessage playerMessage
-                )) {
-                    necessities$setLastMessageSender(playerMessage.link().sender());
+            if (type == ChatType.MSG_COMMAND_INCOMING || type == ChatType.TEAM_MSG_COMMAND_INCOMING) {
+                if (message instanceof OutgoingChatMessage.Player playerMessage) {
+                    necessities$setLastMessageSender(playerMessage.message().link().sender());
                 }
             }
         }
     }
 
     @Unique
-    private boolean necessities$sendsMessageThemself(Holder<ChatType> type) {
-        return type.is(ChatType.CHAT)
-                || type.is(ChatType.MSG_COMMAND_OUTGOING)
-                || type.is(ChatType.TEAM_MSG_COMMAND_OUTGOING)
-                || type.is(ChatType.SAY_COMMAND)
-                || type.is(ChatType.EMOTE_COMMAND);
+    private boolean necessities$sendsMessageThemself(@Nullable ResourceKey<ChatType> type) {
+        return type == ChatType.CHAT
+                || type == ChatType.MSG_COMMAND_OUTGOING
+                || type == ChatType.TEAM_MSG_COMMAND_OUTGOING
+                || type == ChatType.SAY_COMMAND
+                || type == ChatType.EMOTE_COMMAND;
     }
 
     @Inject(at = @At("HEAD"), method = "isInvulnerableTo", cancellable = true)

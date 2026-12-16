@@ -1,11 +1,11 @@
 plugins {
     id 'multiloader-common'
-    id 'net.neoforged.moddev'
+    id 'net.neoforged.moddev.legacyforge'
 }
 
-neoForge {
-    version = neoforge_version
-    // Automatically enable neoforge AccessTransformers if the file exists
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    // Automatically enable AccessTransformers if the file exists
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
@@ -16,8 +16,8 @@ neoForge {
     }
     runs {
         configureEach {
-            systemProperty('neoforge.enabledGameTestNamespaces', "necessities_test")
-            ideName = "NeoForge Test ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+            systemProperty('forge.enabledGameTestNamespaces', "necessities_test")
+            ideName = "Forge Test ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
         client {
             client()
@@ -30,7 +30,6 @@ neoForge {
         }
         server {
             server()
-            this.file("runs/server").createParentDirectories()
             gameDirectory = this.mkdir(this.file("runs/server"))
         }
     }
@@ -50,7 +49,7 @@ configurations {
 }
 
 dependencies {
-    implementation project(':neoforge')
+    implementation project(':forge')
 
     compileOnly(project(':testmod-common')) {
         def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
@@ -61,9 +60,9 @@ dependencies {
     testCommonJava project(path: ':testmod-common', configuration: 'commonJava')
     testCommonResources project(path: ':testmod-common', configuration: 'commonResources')
 
-    implementation "com.daqem.knot:knot-neoforge:${project.knot_version}"
-    implementation "com.daqem.uilib:uilib-neoforge:${project.uilib_version}"
-    implementation "com.daqem.yamlconfig:yamlconfig-neoforge:${project.yamlconfig_version}"
+    modImplementation "com.daqem.knot:knot-forge:${project.knot_version}"
+    modImplementation "com.daqem.uilib:uilib-forge:${project.uilib_version}"
+    modImplementation "com.daqem.yamlconfig:yamlconfig-forge:${project.yamlconfig_version}"
 }
 
 // Inject testmod-common sources into this project's compilation
@@ -82,15 +81,15 @@ def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', Strin
 ['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
     configurations.named("$variant") {
         attributes {
-            attribute(loaderAttribute, 'neoforge')
+            attribute(loaderAttribute, 'forge')
         }
     }
 }
 sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
         configurations.named("$variant") {
             attributes {
-                attribute(loaderAttribute, 'neoforge')
+                attribute(loaderAttribute, 'forge')
             }
         }
     }

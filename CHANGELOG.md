@@ -4,6 +4,29 @@ All notable changes to Necessities are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0-PR1] - 2026-12-16
+
+Backport of Necessities 9.1.0-PR2 (Minecraft 1.21.1) to Minecraft 1.20.1 on Fabric and Forge. The commands, permission nodes, configs and fixes of 9.1.0-PR2 are kept, except for the differences below.
+
+### Changed
+- Backported Necessities and `testmod` to Minecraft 1.20.1 and Java 17 (Fabric API `0.92.13+1.20.1`, Fabric Loader `0.20.1`, Forge `47.4.29`, Parchment `2023.09.03`). Forge replaces NeoForge, so `necessities-neoforge` is now `necessities-forge`.
+- Updated the DAQEM dependencies to their 1.20.1 snapshots: Knot `2.0.0-PR1`, UILib `2.0.0-PR1` and YAMLConfig `2.0.0-PR1`.
+- The build uses `fabric-loom` `1.10.5`, ModDevGradle (`net.neoforged.moddev.legacyforge`) `2.0.150` and Gradle `8.14.9`. `necessities-fabric` is published with intermediary names and `necessities-forge` with SRG names, both with `necessities.refmap.json`. `necessities-common` keeps its Mojang names.
+- CI: `publish.yml` runs on `1.20.1`, `publish-snapshot.yml` on `1.20.1-snapshot` and `test.yml` on both.
+- The mc-test scenarios only run on Fabric, as mc-test can't launch Forge.
+
+### Differences from 9.1.0-PR2
+- Minecraft 1.20.1 has no item components. Kit items have an `nbt` field instead of `components`, either as a JSON object or as a string with NBT as used in commands. A kit that still has `components` is not loaded, and an error in the log says why:
+  ```json
+  {
+    "id": "minecraft:diamond_sword",
+    "nbt": {"Enchantments": [{"id": "minecraft:sharpness", "lvl": 5}]}
+  }
+  ```
+
+### API differences from 9.1.0-PR2
+- Removed `KitManager#setRegistries`. Enchantments are not in a datapack registry in this version, so kits need no registries to load.
+
 ## [9.1.0-PR2] - 2026-12-15
 
 ### Changed

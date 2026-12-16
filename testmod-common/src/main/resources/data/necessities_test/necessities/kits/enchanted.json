@@ -4,28 +4,26 @@
     {
       "id": "minecraft:diamond_sword",
       "count": 1,
-      "components": {
-        "minecraft:custom_name": "\"Test Sword\"",
-        "minecraft:enchantments": {
-          "levels": {
-            "minecraft:sharpness": 5,
-            "minecraft:unbreaking": 3
+      "nbt": {
+        "display": {
+          "Name": "\"Test Sword\""
+        },
+        "Enchantments": [
+          {
+            "id": "minecraft:sharpness",
+            "lvl": 5
+          },
+          {
+            "id": "minecraft:unbreaking",
+            "lvl": 3
           }
-        }
+        ]
       }
     },
     {
       "id": "minecraft:iron_pickaxe",
       "count": 1,
-      "components": {
-        "minecraft:can_break": {
-          "predicates": [
-            {
-              "blocks": "#minecraft:logs"
-            }
-          ]
-        }
-      }
+      "nbt": "{CanDestroy:[\"#minecraft:logs\"]}"
     }
   ]
 }
