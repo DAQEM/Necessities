@@ -71,7 +71,7 @@ public class HomeCommand implements Command {
                                 }
                             }
 
-                            serverPlayer.necessities$scheduleTeleport(serverPlayer.necessities$getHomes().getFirst().position, delay, "home", cooldown, (player) -> {
+                            serverPlayer.necessities$scheduleTeleport(serverPlayer.necessities$getHomes().get(0).position, delay, "home", cooldown, (player) -> {
                                 player.necessities$sendSystemMessage(Necessities.prefixedTranslatable("commands.home", Necessities.colored(serverPlayer.necessities$getHomes().get(0).name)), false);
                             });
                             return 1;

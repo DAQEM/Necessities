@@ -13,7 +13,7 @@ import java.util.Objects;
 
 public class Position {
 
-    public static final Position ZERO = new Position(0, 0, 0, 0, 0, ResourceLocation.parse("overworld"));
+    public static final Position ZERO = new Position(0, 0, 0, 0, 0, new ResourceLocation("overworld"));
     public static final Codec<Position> CODEC = RecordCodecBuilder.create(
             instance -> instance.group(
                     Codec.DOUBLE.fieldOf("X").forGetter(position -> position.x),
@@ -47,7 +47,7 @@ public class Position {
         double z = dynamic.get("Z").asDouble(0);
         float yaw = dynamic.get("Yaw").asFloat(0);
         float pitch = dynamic.get("Pitch").asFloat(0);
-        ResourceLocation dimension = ResourceLocation.parse(dynamic.get("Dimension").asString("overworld"));
+        ResourceLocation dimension = new ResourceLocation(dynamic.get("Dimension").asString("overworld"));
         return new Position(x, y, z, yaw, pitch, dimension);
     }
 
@@ -57,16 +57,16 @@ public class Position {
         double z = tag.getDouble("Z");
         float yaw = tag.getFloat("Yaw");
         float pitch = tag.getFloat("Pitch");
-        ResourceLocation dimension = ResourceLocation.parse(tag.contains("Dimension", Tag.TAG_STRING) ? tag.getString("Dimension") : "overworld");
+        ResourceLocation dimension = new ResourceLocation(tag.contains("Dimension", Tag.TAG_STRING) ? tag.getString("Dimension") : "overworld");
         return new Position(x, y, z, yaw, pitch, dimension);
     }
 
     // The world spawn is always in the overworld and has no pitch.
     public static Position fromRespawnData(LevelData levelData) {
         return new Position(
-                levelData.getSpawnPos().getX(),
-                levelData.getSpawnPos().getY(),
-                levelData.getSpawnPos().getZ(),
+                levelData.getXSpawn(),
+                levelData.getYSpawn(),
+                levelData.getZSpawn(),
                 levelData.getSpawnAngle(),
                 0,
                 Level.OVERWORLD.location()
