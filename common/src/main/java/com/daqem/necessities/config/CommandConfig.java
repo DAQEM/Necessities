@@ -10,7 +10,7 @@ import com.daqem.yamlconfig.api.config.ConfigType;
 import com.daqem.yamlconfig.api.config.IConfigBuilder;
 import com.daqem.yamlconfig.api.config.entry.IConfigEntry;
 import com.daqem.yamlconfig.impl.config.ConfigBuilder;
-import com.daqem.yamlconfig.platform.Services;
+import com.daqem.knot.api.platform.Platform;
 
 public class CommandConfig {
 
@@ -22,7 +22,7 @@ public class CommandConfig {
                 "commands",
                 ConfigExtension.YAML,
                 ConfigType.COMMON,
-                Services.PLATFORM.getConfigDirectory().resolve(Necessities.MOD_ID)
+                Platform.INFO.getConfigFolder().resolve(Necessities.MOD_ID)
         );
 
         // Register configs for known commands

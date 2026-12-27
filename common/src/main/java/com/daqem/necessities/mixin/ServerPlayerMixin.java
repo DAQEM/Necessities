@@ -30,7 +30,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
@@ -43,7 +42,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -641,8 +639,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         necessities$KitCooldowns.put(kitId, timestamp);
     }
 
-    @Inject(at = @At("TAIL"), method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V")
-    public void restoreFrom(ServerPlayer oldPlayer, boolean restoreAll, CallbackInfo ci) {
+    @Override
+    public void necessities$copyFrom(ServerPlayer oldPlayer) {
         if (oldPlayer instanceof NecessitiesServerPlayer oldNecessitiesServerPlayer) {
             this.necessities$Homes = oldNecessitiesServerPlayer.necessities$getHomes().stream()
                     .collect(Collectors.toMap(home -> home.name, home -> home));
@@ -657,8 +655,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         }
     }
 
-    @Inject(at = @At("TAIL"), method = "addAdditionalSaveData")
-    public void addAdditionalSaveData(CompoundTag compound, CallbackInfo ci) {
+    @Override
+    public void necessities$save(CompoundTag compound) {
         ServerPlayerData.CODEC.encodeStart(NbtOps.INSTANCE, new ServerPlayerData(
                 this.necessities$getHomes(),
                 this.necessities$getLastPosition(),
@@ -673,8 +671,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
                 .ifPresent(tag -> compound.put("Necessities", tag));
     }
 
-    @Inject(at = @At("TAIL"), method = "readAdditionalSaveData")
-    public void readAdditionalSaveData(CompoundTag compound, CallbackInfo ci) {
+    @Override
+    public void necessities$load(CompoundTag compound) {
         Tag necessitiesTag = compound.get("Necessities");
         if (necessitiesTag == null) {
             return;
@@ -696,13 +694,6 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
                     this.necessities$KitCooldowns = new HashMap<>(data.kitCooldowns());
                     this.necessities$TeleportCooldowns = new HashMap<>(data.teleportCooldowns());
                 });
-    }
-
-    @Inject(at = @At("TAIL"), method = "getTabListDisplayName()Lnet/minecraft/network/chat/Component;", cancellable = true)
-    public void getTabListDisplayName(CallbackInfoReturnable<Component> cir) {
-        if (this.necessities$hasNick()) {
-            cir.setReturnValue(ChatFormatter.format(this.necessities$getNick()));
-        }
     }
 
     @Inject(at = @At("HEAD"), method = "sendChatMessage(Lnet/minecraft/network/chat/OutgoingChatMessage;ZLnet/minecraft/network/chat/ChatType$Bound;)V")
@@ -736,15 +727,8 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
                 || type == ChatType.EMOTE_COMMAND;
     }
 
-    @Inject(at = @At("HEAD"), method = "isInvulnerableTo", cancellable = true)
-    public void isInvulnerableTo(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
-        if (necessities$hasGodMode()) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(at = @At("HEAD"), method = "tick()V")
-    public void tick(CallbackInfo ci) {
+    @Override
+    public void necessities$tick() {
         if (this.necessities$isAFK() && !this.necessities$getPosition().equals(this.necessities$AFKPosition)) {
             this.necessities$setAFK(false);
         }
