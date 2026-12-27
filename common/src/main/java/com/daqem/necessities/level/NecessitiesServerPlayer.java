@@ -10,6 +10,7 @@ import com.daqem.necessities.level.storage.NecessitiesLevelData;
 import com.daqem.necessities.model.DelayedTeleport;
 import com.daqem.necessities.model.Home;
 import com.daqem.necessities.model.Position;
+import com.daqem.necessities.model.ServerPlayerData;
 import com.daqem.necessities.model.TPARequest;
 
 import net.minecraft.network.chat.Component;
@@ -100,4 +101,8 @@ public interface NecessitiesServerPlayer {
 
     int necessities$getHomeLimit();
     int necessities$getMaxNickLength();
+
+    void necessities$restoreFrom(NecessitiesServerPlayer oldPlayer);
+    void necessities$loadData(ServerPlayerData data);
+    void necessities$tick();
 }
