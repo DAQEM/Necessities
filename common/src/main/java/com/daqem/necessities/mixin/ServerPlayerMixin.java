@@ -29,13 +29,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelData;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
@@ -45,7 +42,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -643,59 +639,58 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
         necessities$KitCooldowns.put(kitId, timestamp);
     }
 
-    @Inject(at = @At("TAIL"), method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V")
-    public void restoreFrom(ServerPlayer oldPlayer, boolean restoreAll, CallbackInfo ci) {
-        if (oldPlayer instanceof NecessitiesServerPlayer oldNecessitiesServerPlayer) {
-            this.necessities$Homes = oldNecessitiesServerPlayer.necessities$getHomes().stream()
-                    .collect(Collectors.toMap(home -> home.name, home -> home));
-            this.necessities$LastPosition = oldNecessitiesServerPlayer.necessities$getLastPosition();
-            this.necessities$acceptsTPARequests = oldNecessitiesServerPlayer.necessities$acceptsTPARequests();
-            this.necessities$Nick = oldNecessitiesServerPlayer.necessities$getNick();
-            this.necessities$hasGodMode = oldNecessitiesServerPlayer.necessities$hasGodMode();
-            this.necessities$vanished = oldNecessitiesServerPlayer.necessities$isVanished();
-            this.necessities$LastRTPTime = oldNecessitiesServerPlayer.necessities$getLastRTPTime();
-            this.necessities$KitCooldowns = new HashMap<>(oldNecessitiesServerPlayer.necessities$getKitCooldowns());
-            this.necessities$TeleportCooldowns = new HashMap<>(oldNecessitiesServerPlayer.necessities$getTeleportCooldowns());
+    @Override
+    public void necessities$restoreFrom(NecessitiesServerPlayer oldNecessitiesServerPlayer) {
+        this.necessities$Homes = oldNecessitiesServerPlayer.necessities$getHomes().stream()
+                .collect(Collectors.toMap(home -> home.name, home -> home));
+        this.necessities$LastPosition = oldNecessitiesServerPlayer.necessities$getLastPosition();
+        this.necessities$acceptsTPARequests = oldNecessitiesServerPlayer.necessities$acceptsTPARequests();
+        this.necessities$Nick = oldNecessitiesServerPlayer.necessities$getNick();
+        this.necessities$hasGodMode = oldNecessitiesServerPlayer.necessities$hasGodMode();
+        this.necessities$vanished = oldNecessitiesServerPlayer.necessities$isVanished();
+        this.necessities$LastRTPTime = oldNecessitiesServerPlayer.necessities$getLastRTPTime();
+        this.necessities$KitCooldowns = new HashMap<>(oldNecessitiesServerPlayer.necessities$getKitCooldowns());
+        this.necessities$TeleportCooldowns = new HashMap<>(oldNecessitiesServerPlayer.necessities$getTeleportCooldowns());
+    }
+
+    @Override
+    public void necessities$loadData(ServerPlayerData data) {
+        this.necessities$Homes = data.homes().stream()
+                .collect(Collectors.toMap(home -> home.name, home -> home));
+        this.necessities$LastPosition = data.lastPosition();
+        this.necessities$acceptsTPARequests = data.acceptsTPARequests();
+        if (data.nick() != null && !data.nick().isEmpty()) {
+            this.necessities$Nick = data.nick();
         }
+        this.necessities$hasGodMode = data.hasGodMode();
+        this.necessities$vanished = data.vanished();
+        this.necessities$LastRTPTime = data.lastRTPTime();
+        this.necessities$KitCooldowns = new HashMap<>(data.kitCooldowns());
+        this.necessities$TeleportCooldowns = new HashMap<>(data.teleportCooldowns());
     }
 
-    @Inject(at = @At("TAIL"), method = "addAdditionalSaveData")
-    public void addAdditionalSaveData(ValueOutput output, CallbackInfo ci) {
-        output.store("Necessities", ServerPlayerData.CODEC, new ServerPlayerData(
-                this.necessities$getHomes(),
-                this.necessities$getLastPosition(),
-                this.necessities$acceptsTPARequests(),
-                this.necessities$getNonNullNick(),
-                this.necessities$hasGodMode(),
-                this.necessities$isVanished(),
-                this.necessities$getLastRTPTime(),
-                this.necessities$getKitCooldowns(),
-                this.necessities$getTeleportCooldowns()
-        ));
-    }
+    @Override
+    public void necessities$tick() {
+        if (this.necessities$isAFK() && !this.necessities$getPosition().equals(this.necessities$AFKPosition)) {
+            this.necessities$setAFK(false);
+        }
+        if (this.necessities$isVanished()) {
+            this.setInvisible(true); // Enforce invisibility
+        }
 
-    @Inject(at = @At("TAIL"), method = "readAdditionalSaveData")
-    public void readAdditionalSaveData(ValueInput input, CallbackInfo ci) {
-        input.read("Necessities", ServerPlayerData.CODEC).ifPresent(data -> {
-            this.necessities$Homes = data.homes().stream()
-                    .collect(Collectors.toMap(home -> home.name, home -> home));
-            this.necessities$LastPosition = data.lastPosition();
-            this.necessities$acceptsTPARequests = data.acceptsTPARequests();
-            if (data.nick() != null && !data.nick().isEmpty()) {
-                this.necessities$Nick = data.nick();
+        if (this.necessities$DelayedTeleport != null) {
+            if (!this.necessities$getPosition().equalsIgnoreAngle(this.necessities$DelayedTeleport.startPos())) {
+                this.necessities$cancelDelayedTeleport();
+            } else if (System.currentTimeMillis() >= this.necessities$DelayedTeleport.executeAt()) {
+                if (this.necessities$DelayedTeleport.cooldownSeconds() > 0) {
+                    this.necessities$setTeleportCooldown(this.necessities$DelayedTeleport.cooldownType(), this.necessities$DelayedTeleport.cooldownSeconds());
+                }
+                this.necessities$teleport(this.necessities$DelayedTeleport.target());
+                if (this.necessities$DelayedTeleport.onComplete() != null) {
+                    this.necessities$DelayedTeleport.onComplete().accept(this);
+                }
+                this.necessities$DelayedTeleport = null;
             }
-            this.necessities$hasGodMode = data.hasGodMode();
-            this.necessities$vanished = data.vanished();
-            this.necessities$LastRTPTime = data.lastRTPTime();
-            this.necessities$KitCooldowns = new HashMap<>(data.kitCooldowns());
-            this.necessities$TeleportCooldowns = new HashMap<>(data.teleportCooldowns());
-        });
-    }
-
-    @Inject(at = @At("TAIL"), method = "getTabListDisplayName()Lnet/minecraft/network/chat/Component;", cancellable = true)
-    public void getTabListDisplayName(CallbackInfoReturnable<Component> cir) {
-        if (this.necessities$hasNick()) {
-            cir.setReturnValue(ChatFormatter.format(this.necessities$getNick()));
         }
     }
 
@@ -723,37 +718,5 @@ public abstract class ServerPlayerMixin extends Player implements NecessitiesSer
                 || type.is(ChatType.TEAM_MSG_COMMAND_OUTGOING)
                 || type.is(ChatType.SAY_COMMAND)
                 || type.is(ChatType.EMOTE_COMMAND);
-    }
-
-    @Inject(at = @At("HEAD"), method = "isInvulnerableTo", cancellable = true)
-    public void isInvulnerableTo(ServerLevel level, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
-        if (necessities$hasGodMode()) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(at = @At("HEAD"), method = "tick()V")
-    public void tick(CallbackInfo ci) {
-        if (this.necessities$isAFK() && !this.necessities$getPosition().equals(this.necessities$AFKPosition)) {
-            this.necessities$setAFK(false);
-        }
-        if (this.necessities$isVanished()) {
-            this.setInvisible(true); // Enforce invisibility
-        }
-
-        if (this.necessities$DelayedTeleport != null) {
-            if (!this.necessities$getPosition().equalsIgnoreAngle(this.necessities$DelayedTeleport.startPos())) {
-                this.necessities$cancelDelayedTeleport();
-            } else if (System.currentTimeMillis() >= this.necessities$DelayedTeleport.executeAt()) {
-                if (this.necessities$DelayedTeleport.cooldownSeconds() > 0) {
-                    this.necessities$setTeleportCooldown(this.necessities$DelayedTeleport.cooldownType(), this.necessities$DelayedTeleport.cooldownSeconds());
-                }
-                this.necessities$teleport(this.necessities$DelayedTeleport.target());
-                if (this.necessities$DelayedTeleport.onComplete() != null) {
-                    this.necessities$DelayedTeleport.onComplete().accept(this);
-                }
-                this.necessities$DelayedTeleport = null;
-            }
-        }
     }
 }
