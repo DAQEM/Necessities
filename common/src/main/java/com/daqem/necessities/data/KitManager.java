@@ -2,7 +2,7 @@ package com.daqem.necessities.data;
 
 import com.daqem.necessities.Necessities;
 import com.daqem.necessities.model.Kit;
-import com.daqem.yamlconfig.platform.Services;
+import com.daqem.knot.api.platform.Platform;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -68,7 +68,7 @@ public class KitManager extends SimplePreparableReloadListener<List<Kit>> {
         }
 
         try {
-            Path configDir = Services.PLATFORM.getConfigDirectory().resolve(Necessities.MOD_ID).resolve("kits");
+            Path configDir = Platform.INFO.getConfigFolder().resolve(Necessities.MOD_ID).resolve("kits");
             if (!Files.exists(configDir)) {
                 Files.createDirectories(configDir);
             }
