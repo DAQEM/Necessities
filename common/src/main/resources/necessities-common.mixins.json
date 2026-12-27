@@ -9,7 +9,6 @@
     "ChunkMapTrackedEntityMixin",
     "CommandSourceStackMixin",
     "PlayerListMixin",
-    "PlayerMixin",
     "PrimaryLevelDataMixin",
     "ServerAdvancementManagerMixin",
     "ServerLevelMixin",

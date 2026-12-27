@@ -1,5 +1,7 @@
 package com.daqem.necessities.level;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,4 +99,9 @@ public interface NecessitiesServerPlayer {
 
     int necessities$getHomeLimit();
     int necessities$getMaxNickLength();
+
+    void necessities$copyFrom(ServerPlayer oldPlayer);
+    void necessities$save(CompoundTag compound);
+    void necessities$load(CompoundTag compound);
+    void necessities$tick();
 }
